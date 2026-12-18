@@ -63,17 +63,29 @@
   }
 
   // ---------- destination from link or code ----------
-  function findCode(code) {
-    code = code.trim().toUpperCase().replace(/[\s-]/g, "");
-    return PLACES.find(p => p.code.toUpperCase().replace(/[\s-]/g, "") === code);
+  // A typed code can be a saved place (like FPARK) or a host's 8-character place code.
+  function findCode(code, name, note) {
+    const plain = code.trim().toUpperCase().replace(/[\s-]/g, "");
+    const saved = PLACES.find(p => p.code.toUpperCase().replace(/[\s-]/g, "") === plain);
+    if (saved) return saved;
+    const d = PlaceCode.decode(code);
+    if (d.error) return { error: d.error };
+    return { name: name || "Shared location", area: `Place code ${d.code}`, note: note || "", lat: d.lat, lng: d.lng, code: d.code };
+  }
+  function codeError(code, err) {
+    const c = code.trim().toUpperCase();
+    return err === "check"
+      ? `The code "${c}" has a mistake in it. Check each letter and number with the person who sent it.`
+      : `We don't know the code "${c}". Place codes look like 9GY6-TCY9. Check the spelling and try again.`;
   }
   function destFromUrl() {
     const q = new URLSearchParams(location.search);
-    if (q.get("p")) return findCode(q.get("p")) || { missing: q.get("p") };
+    const code = q.get("c") || q.get("p");
+    if (code) { const r = findCode(code, q.get("n"), q.get("d")); return r.error ? { missing: codeError(code, r.error) } : r; }
     if (q.get("to")) {
       const [lat, lng] = q.get("to").split(",").map(Number);
       if (isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180)
-        return { name: q.get("n") || "Your destination", area: q.get("a") || "", lat, lng };
+        return { name: q.get("n") || "Your destination", area: q.get("a") || "", note: q.get("d") || "", lat, lng };
     }
     return null;
   }
@@ -88,11 +100,13 @@
 
   function openPlace(p, push) {
     dest = p; route = null; stepIdx = 0; arrived = false; manualStart = false; follow = true;
-    if (push) history.pushState(null, "", p.code ? `?p=${encodeURIComponent(p.code)}` : location.search);
+    if (push) history.pushState(null, "", p.code ? `?c=${encodeURIComponent(p.code)}` : location.search);
     $("start").hidden = true;
     $("nav").classList.add("on");
     $("destName").textContent = p.name;
     $("destArea").textContent = p.area || "";
+    $("destNote").textContent = p.note || "";
+    $("destNote").hidden = !p.note;
     $("summary").hidden = true;
     $("next").classList.remove("on");
     $("steps").innerHTML = "";
@@ -223,7 +237,7 @@
     if (!dest || !me) return;
     const toDest = dist(me, [dest.lat, dest.lng]);
     if (toDest <= Math.min(40, Math.max(25, acc))) {
-      if (!arrived) { arrived = true; setStatus(`You have arrived at ${dest.name}.`, "done"); }
+      if (!arrived) { arrived = true; setStatus(dest.name === "Shared location" ? "You have arrived." : `You have arrived at ${dest.name}.`, "done"); }
       return;
     }
     arrived = false;
@@ -259,7 +273,7 @@
     const v = $("codeInput").value;
     if (!v.trim()) return $("codeMsg").textContent = "Please type a place code.";
     const p = findCode(v);
-    if (!p) return $("codeMsg").textContent = `We don't know the code "${v.trim().toUpperCase()}". Check the spelling and try again.`;
+    if (p.error) return $("codeMsg").textContent = codeError(v, p.error);
     openPlace(p, true);
   });
   $("sampleBtns").innerHTML = PLACES.slice(0, 4).map(p => `<button type="button" data-c="${esc(p.code)}">${esc(p.name)}</button>`).join("");
@@ -276,7 +290,7 @@
   function boot() {
     const d = destFromUrl();
     if (!d) return showStart();
-    if (d.missing) return showStart(`We don't know the code "${d.missing}". Type the code again below.`);
+    if (d.missing) return showStart(d.missing);
     openPlace(d, false);
   }
   addEventListener("popstate", boot);

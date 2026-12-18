@@ -7,7 +7,8 @@ A small website that gives first-time visitors walking directions in Lagos.
 | File | What it is |
 |---|---|
 | `index.html` | The page visitors see. They type a place code or arrive by scanning a QR code. |
-| `qr.html` | Your page for making and printing QR codes, and for adding new places. |
+| `create.html` | The page hosts and shop owners use to pin their spot and get a code, link and QR code. |
+| `code.js` | Turns a spot into an 8-character place code and back. |
 | `places.js` | The list of places and their short codes. Edit this to add places. |
 | `app.js`, `style.css`, `vendor/` | The workings. No need to touch these. |
 
@@ -19,12 +20,14 @@ A small website that gives first-time visitors walking directions in Lagos.
 4. The blue dot moves as they walk. If they go the wrong way, a new route is found. When they reach the place, it says "You have arrived".
 5. If anything fails, an "Open in Google Maps" button is always there as a backup.
 
-## Adding a place
+## How a host makes a code
 
-1. Open `qr.html` on your site.
-2. Tap the map on the entrance (or stand there and press "Use where I am"), then type the name.
-3. The QR code appears straight away and already works. You can save it as a picture or print it.
-4. If you also want a short code people can type, fill in "Short code" and add the line it gives you to `places.js`, then upload the files again.
+1. Open `create.html` on the site.
+2. Either stand at the place and press "I'm at the place now", or search a street, paste coordinates, or tap the map. Drag the pin onto the exact door.
+3. Optionally add a name and extra directions ("Blue gate, 2nd floor").
+4. An 8-character code like `9GY6-TCY9` appears, with a link, a QR code and a WhatsApp button.
+
+The code itself holds the exact spot (to within about half a metre), so it works on any phone with no database and no sign-up. It only works inside Lagos State. A typed code gives the spot only; the link and QR code also carry the name and directions.
 
 ## Free services it uses (no accounts or keys needed)
 

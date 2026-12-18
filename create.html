@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Create a place code · Location Finder Lagos</title>
+<meta name="description" content="Hosting an event or running a shop in Lagos? Pin your exact spot and get a code, link and QR code your guests can use to walk straight to you.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;700;800&display=swap">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 34 34%22%3E%3Cpath d=%22M17 2C10.4 2 5 7.2 5 13.6 5 22.4 17 32 17 32s12-9.6 12-18.4C29 7.2 23.6 2 17 2z%22 fill=%22%23f7c600%22 stroke=%22%23111%22 stroke-width=%222%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 2C10.4 2 5 7.2 5 13.6 5 22.4 17 32 17 32s12-9.6 12-18.4C29 7.2 23.6 2 17 2z" fill="#111"/><circle cx="17" cy="13.5" r="5" fill="#f7c600"/></svg>
+  <h1>Create a place code</h1>
+  <a href="./">Find a place</a>
+</header>
+<main class="wrap">
+  <h2>Pin your spot. Send the code. Guests walk straight to you.</h2>
+  <p class="noprint">For events, shops and offices anywhere in Lagos State. The code holds your exact spot, so it works on any phone, with no sign-up.</p>
+
+  <div class="maker">
+    <div>
+      <div id="pickMap"></div>
+      <p class="small" id="pinInfo">No pin yet.</p>
+    </div>
+    <div class="form">
+      <h3 class="step">1. Where is the place?</h3>
+      <button class="primary wide" id="hereBtn" type="button">I'm at the place now</button>
+      <div class="small" id="hereMsg"></div>
+
+      <p class="or">Not there? Find it instead:</p>
+      <form id="searchForm" class="inline">
+        <input id="searchInput" aria-label="Search for a place or street" placeholder="Search a street or building">
+        <button class="ghost" type="submit">Search</button>
+      </form>
+      <div id="results"></div>
+      <form id="pasteForm" class="inline">
+        <input id="pasteInput" aria-label="Coordinates or Google Maps link" placeholder="Or paste 6.4489, 3.3965 or a Maps link">
+        <button class="ghost" type="submit">Use</button>
+      </form>
+      <div class="small" id="pasteMsg">You can also tap the map. Drag the pin onto the exact door or gate.</div>
+
+      <h3 class="step">2. Name and directions (optional)</h3>
+      <label for="pName">Name guests will see</label>
+      <input id="pName" placeholder="e.g. Ada's 30th birthday" maxlength="60">
+      <label for="pNote">Extra directions at the spot</label>
+      <input id="pNote" placeholder="e.g. Blue gate, 2nd floor, hall B" maxlength="100">
+    </div>
+  </div>
+
+  <h2>3. Share it</h2>
+  <div id="result"><p class="small">Set a pin first and your code appears here.</p></div>
+
+  <div id="recentBox" hidden>
+    <h2>Codes you made on this phone</h2>
+    <ul id="recent"></ul>
+  </div>
+</main>
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="code.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const BASE = new URL("./", location.href).href; // the visitor page's address
+  const SITE = BASE.replace(/^https?:\/\//, "").replace(/\/$/, "");
+
+  // ---------- map and pin ----------
+  const map = L.map("pickMap").setView([6.5244, 3.3792], 12);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
+  const icon = L.divIcon({ className: "", html: '<div class="pin new"></div>', iconSize: [30, 30], iconAnchor: [15, 30] });
+  let pin = null, accCircle = null;
+
+  function setPin(lat, lng, zoom) {
+    if (!PlaceCode.inLagos(lat, lng)) {
+      $("pinInfo").textContent = "That spot is outside Lagos State. Location Finder works in Lagos State only for now.";
+      return false;
+    }
+    if (!pin) { pin = L.marker([lat, lng], { icon, draggable: true }).addTo(map); pin.on("dragend", () => { clearAcc(); update(); }); }
+    else pin.setLatLng([lat, lng]);
+    if (zoom) map.setView([lat, lng], zoom);
+    update();
+    return true;
+  }
+  function clearAcc() { if (accCircle) { accCircle.remove(); accCircle = null; } }
+  map.on("click", e => { stopGps(); clearAcc(); setPin(e.latlng.lat, e.latlng.lng); });
+
+  // ---------- "I'm at the place now" ----------
+  let watch = null, best = null, gpsTimer = null;
+  function stopGps() {
+    if (watch !== null) navigator.geolocation.clearWatch(watch);
+    watch = null; clearTimeout(gpsTimer);
+    $("hereBtn").textContent = "I'm at the place now";
+  }
+  $("hereBtn").addEventListener("click", () => {
+    if (watch !== null) { stopGps(); $("hereMsg").textContent = best ? `Pin kept (accurate to about ${Math.round(best.acc)} m). Drag it if it's slightly off.` : ""; return; }
+    if (!("geolocation" in navigator)) { $("hereMsg").textContent = "This browser can't share its location. Search or tap the map instead."; return; }
+    best = null;
+    $("hereBtn").textContent = "Done, keep this spot";
+    $("hereMsg").textContent = "Finding your spot… If your phone asks, tap Allow. Stand still; it gets more accurate over a few seconds.";
+    watch = navigator.geolocation.watchPosition(p => {
+      const c = p.coords;
+      if (best && c.accuracy >= best.acc) return; // only take readings that are more accurate
+      best = { lat: c.latitude, lng: c.longitude, acc: c.accuracy };
+      if (!setPin(best.lat, best.lng, 18)) { stopGps(); return; }
+      if (!accCircle) accCircle = L.circle([best.lat, best.lng], { radius: best.acc, weight: 0, fillColor: "#008751", fillOpacity: .15, interactive: false }).addTo(map);
+      else accCircle.setLatLng([best.lat, best.lng]).setRadius(best.acc);
+      $("hereMsg").textContent = best.acc <= 10
+        ? `Great: accurate to about ${Math.round(best.acc)} m. Press "Done, keep this spot".`
+        : `Accurate to about ${Math.round(best.acc)} m so far. Standing outdoors or near a window helps. Drag the pin if it's off.`;
+      if (best.acc <= 5) stopGps();
+    }, err => {
+      stopGps();
+      $("hereMsg").textContent = err.code === 1
+        ? "Location is turned off for this site. Allow it in your browser settings, or search or tap the map instead."
+        : "Couldn't get your location. Search or tap the map instead.";
+    }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+    gpsTimer = setTimeout(() => { if (watch !== null) { stopGps(); if (best) $("hereMsg").textContent = `Pin set (accurate to about ${Math.round(best.acc)} m). Drag it if it's slightly off.`; } }, 45000);
+  });
+
+  // ---------- search (free OpenStreetMap search, Lagos only) ----------
+  $("searchForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const q = $("searchInput").value.trim(); if (!q) return;
+    $("results").innerHTML = '<p class="small">Searching…</p>';
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=ng&bounded=1&viewbox=2.65,6.80,4.40,6.30&q=${encodeURIComponent(q)}`;
+      const list = await (await fetch(url)).json();
+      $("results").innerHTML = list.length
+        ? list.map(r => `<button type="button" class="result" data-lat="${esc(r.lat)}" data-lng="${esc(r.lon)}">${esc(r.display_name)}</button>`).join("")
+        : '<p class="small">Nothing found. Try a street name and area, e.g. "Allen Avenue, Ikeja", then tap the map on the exact spot.</p>';
+    } catch {
+      $("results").innerHTML = '<p class="small">Search isn\'t working right now. Tap the map instead.</p>';
+    }
+  });
+  $("results").addEventListener("click", e => {
+    const b = e.target.closest("button.result"); if (!b) return;
+    stopGps(); clearAcc();
+    setPin(+b.dataset.lat, +b.dataset.lng, 18);
+    $("results").innerHTML = '<p class="small">Pin placed near there. Zoom in and drag it onto the exact entrance.</p>';
+  });
+
+  // ---------- paste coordinates or a maps link ----------
+  function parseCoords(t) {
+    let m = t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || t.match(/(-?\d{1,2}\.\d{2,})\s*,\s*\+?(-?\d{1,3}\.\d{2,})/);
+    return m ? [+m[1], +m[2]] : null;
+  }
+  $("pasteForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const c = parseCoords($("pasteInput").value);
+    if (!c) { $("pasteMsg").textContent = "Couldn't find coordinates in that. Paste two numbers like 6.4489, 3.3965, or a long Google Maps link (short maps.app.goo.gl links don't contain them)."; return; }
+    stopGps(); clearAcc();
+    $("pasteMsg").textContent = setPin(c[0], c[1], 18) ? "Pin placed." : "Those coordinates are outside Lagos State.";
+  });
+
+  // ---------- result ----------
+  ["pName", "pNote"].forEach(id => $(id).addEventListener("input", update));
+  let cur = null;
+  function update() {
+    if (!pin) return;
+    const ll = pin.getLatLng();
+    const code = PlaceCode.encode(ll.lat, ll.lng);
+    if (!code) return;
+    const name = $("pName").value.trim(), note = $("pNote").value.trim();
+    const link = `${BASE}?c=${code}` + (name ? `&n=${encodeURIComponent(name)}` : "") + (note ? `&d=${encodeURIComponent(note)}` : "");
+    const msg = `Here's how to find ${name || "us"}: open ${link}` + `\n\nOr go to ${SITE} and type the code ${code}. It gives you walking directions from where you are.`;
+    cur = { code, name, note, link, msg, lat: ll.lat, lng: ll.lng };
+    $("pinInfo").textContent = `Pin: ${ll.lat.toFixed(6)}, ${ll.lng.toFixed(6)}`;
+    const q = qrcode(0, "M"); q.addData(link); q.make();
+    $("result").innerHTML = `<div class="share">
+      <div class="card">
+        <div class="qr">${q.createSvgTag({ cellSize: 6, margin: 3, scalable: true })}</div>
+        ${name ? `<h3>${esc(name)}</h3>` : ""}
+        <div class="code big">${code}</div>
+        <p>Scan for walking directions, or type the code at ${esc(SITE)}</p>
+      </div>
+      <div>
+        <p>Your place code</p>
+        <div class="bigcode">${code}</div>
+        <div class="acts left">
+          <a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Share on WhatsApp</a>
+          <button class="ghost" type="button" data-act="msg">Copy message</button>
+          <button class="ghost" type="button" data-act="code">Copy code</button>
+          <button class="ghost" type="button" data-act="png">Save QR picture</button>
+          <button class="ghost" type="button" data-act="print">Print</button>
+          <a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Test it</a>
+        </div>
+        <label for="msgBox">Message to send</label>
+        <textarea id="msgBox" rows="5" readonly>${esc(msg)}</textarea>
+        <p class="small">Sending the link or QR code shows guests the name and directions too. A typed code only gives the spot.</p>
+      </div>
+    </div>`;
+  }
+
+  async function copy(text, btn) {
+    try { await navigator.clipboard.writeText(text); }
+    catch { const t = document.createElement("textarea"); t.value = text; document.body.append(t); t.select(); document.execCommand("copy"); t.remove(); }
+    const old = btn.textContent; btn.textContent = "Copied"; setTimeout(() => btn.textContent = old, 1500);
+    saveRecent();
+  }
+  $("result").addEventListener("click", e => {
+    const b = e.target.closest("[data-act],a.wa"); if (!b || !cur) return;
+    const act = b.dataset.act;
+    if (b.classList.contains("wa")) return saveRecent();
+    if (act === "msg") copy(cur.msg, b);
+    if (act === "code") copy(cur.code, b);
+    if (act === "print") { saveRecent(); window.print(); }
+    if (act === "png") {
+      const q = qrcode(0, "M"); q.addData(cur.link); q.make();
+      const n = q.getModuleCount(), cell = 16, m = 4, size = (n + m * 2) * cell;
+      const c = document.createElement("canvas"); c.width = size; c.height = size + 90;
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#000";
+      for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect((k + m) * cell, (r + m) * cell, cell, cell);
+      g.font = "bold 48px sans-serif"; g.textAlign = "center"; g.fillText(cur.code, size / 2, size + 50);
+      const a = document.createElement("a");
+      a.href = c.toDataURL("image/png"); a.download = `place-code-${cur.code}.png`; a.click();
+      saveRecent();
+    }
+  });
+
+  // ---------- codes made on this phone ----------
+  const KEY = "lf-recent";
+  function loadRecent() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } }
+  function saveRecent() {
+    if (!cur) return;
+    const list = loadRecent().filter(r => r.code !== cur.code);
+    list.unshift({ code: cur.code, name: cur.name, link: cur.link, at: Date.now() });
+    try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, 20))); } catch {}
+    showRecent();
+  }
+  function showRecent() {
+    const list = loadRecent();
+    $("recentBox").hidden = !list.length;
+    $("recent").innerHTML = list.map(r => `<li><b>${esc(r.code)}</b> ${esc(r.name || "")} <span class="small">${new Date(r.at).toLocaleDateString()}</span> <a href="${esc(r.link)}" target="_blank" rel="noopener">Open</a></li>`).join("");
+  }
+  showRecent();
+}
+</script>
+</body>
+</html>

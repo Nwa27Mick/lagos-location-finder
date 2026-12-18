@@ -21,13 +21,14 @@
   <section id="start">
     <div class="box">
       <h2>Walk straight to the place you're looking for.</h2>
-      <p>Type the place code you were given, or scan the QR code with your phone camera. We'll show you the walking route from where you are now.</p>
+      <p>Type the place code you were sent, or open the link or QR code. We'll show you the walking route from where you are now.</p>
       <form id="codeForm" autocomplete="off">
-        <input id="codeInput" aria-label="Place code" placeholder="e.g. FPARK" maxlength="20" autocapitalize="characters">
+        <input id="codeInput" aria-label="Place code" placeholder="e.g. 9GY6-TCY9" maxlength="20" autocapitalize="characters">
         <button class="primary" type="submit">Go</button>
       </form>
       <div id="codeMsg" role="status"></div>
       <div class="samples">Try a sample place:<br><span id="sampleBtns"></span></div>
+      <a class="host" href="create.html">Hosting an event or own a shop? <b>Create a code for your place</b></a>
     </div>
   </section>
 
@@ -35,7 +36,7 @@
     <div id="map" aria-label="Map"></div>
     <div id="sheet">
       <div class="dest">
-        <div><h2 id="destName"></h2><div class="area" id="destArea"></div></div>
+        <div><h2 id="destName"></h2><div class="area" id="destArea"></div><div class="note" id="destNote" hidden></div></div>
         <button class="ghost" id="changeBtn" type="button">Change</button>
       </div>
       <div id="summary" hidden>
@@ -56,6 +57,7 @@
 </div>
 <script src="vendor/leaflet.js"></script>
 <script src="places.js"></script>
+<script src="code.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

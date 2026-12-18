@@ -32,6 +32,7 @@ The code itself holds the exact spot (to within about half a metre), so it works
 ## Free services it uses (no accounts or keys needed)
 
 - Map pictures: OpenStreetMap
+- Satellite view: Esri World Imagery (free to show with its credit line; if the site becomes a big business, Esri may ask for a free developer account)
 - Walking routes: the free OSRM server run by FOSSGIS (routing.openstreetmap.de). It's meant for light use, so if the site gets very popular we should move to our own or a paid route service.
 
 ## Putting it online

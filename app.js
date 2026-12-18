@@ -124,10 +124,8 @@
   function initMap() {
     if (map) { setTimeout(() => map.invalidateSize(), 0); return; }
     map = L.map("map", { zoomControl: true }).setView(LAGOS, 12);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Routes: <a href="https://routing.openstreetmap.de/about.html">FOSSGIS</a>'
-    }).addTo(map);
+    addMapLayers(map);
+    map.attributionControl.addAttribution('Routes: <a href="https://routing.openstreetmap.de/about.html">FOSSGIS</a>');
     map.on("dragstart", () => { follow = false; });
     map.on("click", e => {
       // If we can't get the phone's location, the visitor can tap where they are.

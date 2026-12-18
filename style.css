@@ -1,0 +1,79 @@
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111);--ink:light-dark(#111,#f3f3f3);--soft:light-dark(#f4f4f2,#1c1c1c);--line:light-dark(#ddd,#333);--yellow:#f7c600;--green:#008751;--blue:#0a5cff;--red:#d7261e}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:inherit}
+button,input{font:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:0;padding:0 18px;font-weight:700}
+input{min-height:48px;font-size:18px;border:2px solid #111;border-radius:10px;padding:0 14px;background:#fff;color:#111}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.primary{background:#111;color:var(--yellow)}
+.ghost{background:var(--soft);color:var(--ink)}
+.go{background:var(--green);color:#fff}
+header{background:var(--yellow);color:#111;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:22px;line-height:1.05;font-weight:800;flex:1}
+header a{font-size:14px;font-weight:700}
+.logo{width:34px;height:34px;flex:none}
+
+/* Visitor page */
+.app{display:flex;flex-direction:column;height:100dvh}
+#start{flex:1;display:grid;place-items:center;padding:24px 16px;background:var(--yellow);color:#111}
+#start .box{max-width:520px;width:100%}
+#start h2{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0 0 10px;font-weight:800}
+#start p{margin:0 0 20px;font-size:17px}
+#codeForm{display:flex;gap:8px}
+#codeForm input{flex:1;text-transform:uppercase;letter-spacing:.04em}
+#codeMsg{min-height:24px;margin-top:10px;font-weight:700;color:#7a0000}
+.samples{margin-top:22px;font-size:15px}
+.samples button{background:#111;color:#fff;min-height:36px;padding:0 12px;margin:4px 6px 0 0;font-size:14px;border-radius:999px}
+#nav{flex:1;display:none;flex-direction:column;min-height:0}
+#nav.on{display:flex}
+#map{flex:1;min-height:200px}
+#sheet{background:var(--bg);border-top:4px solid var(--yellow);padding:12px 16px 16px;max-height:48dvh;overflow:auto}
+.dest{display:flex;align-items:flex-start;gap:10px}
+.dest h2{margin:0;font-size:22px;line-height:1.15}
+.dest .area{font-size:14px;opacity:.75}
+.dest button{margin-left:auto;flex:none}
+#summary{display:flex;gap:18px;margin:10px 0;flex-wrap:wrap}
+#summary b{font-size:26px;line-height:1}
+#summary span{display:block;font-size:13px;opacity:.75}
+#status{background:var(--soft);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:15px}
+#status.warn{background:#fff3c4;color:#111}
+#status.done{background:var(--green);color:#fff;font-weight:700}
+#next{background:#111;color:#fff;border-radius:12px;padding:12px 14px;display:none;gap:12px;align-items:center;margin:8px 0}
+#next.on{display:flex}
+#next .arrow{font-size:30px;width:40px;text-align:center;color:var(--yellow);flex:none}
+#next b{display:block;font-size:18px;line-height:1.2}
+#steps{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--line)}
+#steps li{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+#steps li .arrow{width:26px;text-align:center;flex:none;font-weight:800}
+#steps li .d{margin-left:auto;opacity:.7;flex:none;font-size:14px}
+#steps li.cur{background:light-dark(#fff8d6,#2b2600);font-weight:700}
+#steps li.past{opacity:.45}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:var(--soft);text-decoration:none;font-weight:700;font-size:15px}
+.small{font-size:13px;opacity:.75}
+.me{width:20px;height:20px;border-radius:50%;background:var(--blue);border:3px solid #fff;box-shadow:0 0 0 6px rgba(10,92,255,.25)}
+.pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--red);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.pin.new{background:var(--green)}
+
+/* QR maker page */
+main.wrap{max-width:1240px;margin:0 auto;padding:20px 16px 60px}
+main.wrap h2{font-size:clamp(26px,5vw,36px);line-height:1.1;margin:28px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:16px;margin-top:16px}
+.card{border:2px solid #111;border-radius:14px;padding:14px;background:#fff;color:#111;text-align:center;break-inside:avoid}
+.card .qr svg,.card .qr img{width:100%;max-width:220px;height:auto}
+.card h3{margin:6px 0 0;font-size:20px;line-height:1.15}
+.card .code{display:inline-block;background:var(--yellow);font-weight:800;letter-spacing:.06em;padding:2px 10px;border-radius:6px;margin:6px 0}
+.card p{margin:4px 0;font-size:14px}
+.card .acts{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.card .acts button{min-height:38px;font-size:14px;padding:0 12px}
+.maker{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;margin-top:12px}
+@media(max-width:760px){.maker{grid-template-columns:minmax(0,1fr)}}
+#pickMap{height:420px;border-radius:14px;border:2px solid #111}
+.form label{display:block;font-weight:700;margin:10px 0 4px}
+.form input{width:100%}
+textarea{width:100%;font:14px/1.4 ui-monospace,monospace;border-radius:10px;padding:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}
+@media print{header,.noprint,.maker,.acts{display:none!important}.card{border:1px solid #000}main.wrap h2{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

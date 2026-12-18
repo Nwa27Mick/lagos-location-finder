@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Location Finder Lagos</title>
+<meta name="description" content="Walking directions to places in Lagos. Scan a QR code or type a place code and follow the map from where you are standing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;700;800&display=swap">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 34 34%22%3E%3Cpath d=%22M17 2C10.4 2 5 7.2 5 13.6 5 22.4 17 32 17 32s12-9.6 12-18.4C29 7.2 23.6 2 17 2z%22 fill=%22%23f7c600%22 stroke=%22%23111%22 stroke-width=%222%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 2C10.4 2 5 7.2 5 13.6 5 22.4 17 32 17 32s12-9.6 12-18.4C29 7.2 23.6 2 17 2z" fill="#111"/><circle cx="17" cy="13.5" r="5" fill="#f7c600"/></svg>
+    <h1>Location Finder Lagos</h1>
+  </header>
+
+  <section id="start">
+    <div class="box">
+      <h2>Walk straight to the place you're looking for.</h2>
+      <p>Type the place code you were given, or scan the QR code with your phone camera. We'll show you the walking route from where you are now.</p>
+      <form id="codeForm" autocomplete="off">
+        <input id="codeInput" aria-label="Place code" placeholder="e.g. FPARK" maxlength="20" autocapitalize="characters">
+        <button class="primary" type="submit">Go</button>
+      </form>
+      <div id="codeMsg" role="status"></div>
+      <div class="samples">Try a sample place:<br><span id="sampleBtns"></span></div>
+    </div>
+  </section>
+
+  <section id="nav">
+    <div id="map" aria-label="Map"></div>
+    <div id="sheet">
+      <div class="dest">
+        <div><h2 id="destName"></h2><div class="area" id="destArea"></div></div>
+        <button class="ghost" id="changeBtn" type="button">Change</button>
+      </div>
+      <div id="summary" hidden>
+        <div><b id="sumDist"></b><span>walking distance</span></div>
+        <div><b id="sumTime"></b><span>about this long</span></div>
+      </div>
+      <div id="next"><div class="arrow" id="nextArrow"></div><div><b id="nextText"></b><span class="small" id="nextDist"></span></div></div>
+      <div id="status" role="status">Finding where you are…</div>
+      <div class="row">
+        <button class="ghost" id="recenterBtn" type="button">Show me</button>
+        <button class="ghost" id="overviewBtn" type="button">Whole route</button>
+        <a class="btn" id="gmaps" target="_blank" rel="noopener">Open in Google Maps</a>
+      </div>
+      <ol id="steps"></ol>
+      <p class="small">Routes come from OpenStreetMap and may miss new paths or closed gates. Stay alert and cross roads safely.</p>
+    </div>
+  </section>
+</div>
+<script src="vendor/leaflet.js"></script>
+<script src="places.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

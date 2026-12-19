@@ -102,6 +102,7 @@
       if (r.error) return { missing: codeError(code, r.error) };
       // the code is the entrance; "b" (from the link) is where the building itself is
       if (q.get("b")) r.building = PlaceCode.decodeOffset(r, q.get("b"));
+      if (q.get("a") && r.code) r.area = `${q.get("a")} · Code ${r.code}`;
       return r;
     }
     if (q.get("to")) {

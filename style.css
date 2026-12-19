@@ -131,3 +131,7 @@ textarea{width:100%;font:14px/1.4 ui-monospace,monospace;border-radius:10px;padd
 #gateBox p{margin:0 0 8px}
 .route-tag{background:#111;color:#f7c600;border:0;font-weight:700;padding:2px 8px}
 .route-tag::before{display:none}
+#where{background:var(--soft);border-radius:10px;padding:10px 12px;margin:8px 0}
+#where p{margin:0 0 8px}
+#where .small{margin:8px 0 0}
+.btn.sv{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:#111;color:#fff;text-decoration:none;font-weight:700;font-size:15px}

@@ -35,6 +35,7 @@ The code itself holds the exact spot (to within about half a metre), so it works
 - **Rough guest location:** the guest sees a warning and the app waits up to 15 seconds for a better GPS reading before planning a route.
 - **Walking vs driving:** both routes are drawn. Yellow is walking (footpaths allowed, one-way streets ignored). Blue is driving (follows one-way streets). Tap either one to get its turn-by-turn directions.
 - **More accurate host pin:** GPS readings are averaged over several seconds, and the host is asked to check the pin against their roof on the satellite photo (indoors, GPS is often 10 to 30 m off).
+- **Street check:** when the pin is placed, the page looks up the street and area (free OpenStreetMap lookup) so the host can tell if the pin is on the right street, and fills in an address the host can correct (house numbers usually have to be typed). A "See the street here" button opens Google Street View at the pin.
 - **Entrance:** the host can mark the gate guests should use. The code points to the entrance; the link and QR code also show the building behind it.
 - **Route choices:** up to three routes are shown. The quickest is labelled "Best route"; tap another to follow it.
 - **Close range:** within 200 m, a big arrow points straight at the place, because small paths in markets and estates are often missing from the map.

@@ -24,6 +24,11 @@
     <div>
       <div id="pickMap"></div>
       <p class="small" id="pinInfo">No pin yet.</p>
+      <div id="where" hidden>
+        <p id="streetLine"></p>
+        <a class="btn sv" id="svLink" target="_blank" rel="noopener">See the street here (Google Street View)</a>
+        <p class="small">Street View opens in Google Maps. Photos are from around 2017 to 2019 and mainly cover main roads, so some streets have none.</p>
+      </div>
       <div id="confirmBox" hidden>
         <p id="confirmText"></p>
         <button class="go" id="confirmBtn" type="button">Yes, the pin is right</button>
@@ -56,6 +61,9 @@
       <input id="pName" placeholder="e.g. Ada's 30th birthday" maxlength="60">
       <label for="pNote">Extra directions at the spot</label>
       <input id="pNote" placeholder="e.g. Blue gate, 2nd floor, hall B" maxlength="100">
+      <label for="pAddr">Address guests will see</label>
+      <input id="pAddr" placeholder="e.g. 12 Allen Avenue, Ikeja" maxlength="100">
+      <div class="small">We fill in the street for you. Add the house number or fix it if it's wrong.</div>
     </div>
   </div>
 
@@ -225,10 +233,43 @@
   });
 
   // ---------- result ----------
-  ["pName", "pNote"].forEach(id => $(id).addEventListener("input", update));
+  ["pName", "pNote", "pAddr"].forEach(id => $(id).addEventListener("input", update));
+  $("pAddr").addEventListener("input", () => { addrEdited = $("pAddr").value.trim() !== ""; });
+
+  // ---------- street name for the pin (free OpenStreetMap lookup) ----------
+  let addrEdited = false, lookupTimer = null, lookupFor = "", street = "";
+  function lookupStreet() {
+    const ll = pin.getLatLng();
+    $("where").hidden = false;
+    $("svLink").href = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${ll.lat.toFixed(6)},${ll.lng.toFixed(6)}`;
+    const key = ll.lat.toFixed(5) + "," + ll.lng.toFixed(5);
+    if (key === lookupFor) return;
+    lookupFor = key;
+    $("streetLine").textContent = "Finding the street name…";
+    clearTimeout(lookupTimer);
+    // wait until the pin stops moving (the free service allows 1 lookup a second)
+    lookupTimer = setTimeout(async () => {
+      try {
+        const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${ll.lat}&lon=${ll.lng}`;
+        const a = (await (await fetch(url)).json()).address || {};
+        if (key !== lookupFor) return;
+        const road = [a.house_number, a.road || a.pedestrian || a.footway || a.path].filter(Boolean).join(" ");
+        const area = a.neighbourhood || a.suburb || a.quarter || a.residential || a.village || a.town;
+        const lga = a.city_district || a.county || a.city;
+        street = [road, area, lga !== area ? lga : null].filter(Boolean).join(", ");
+        $("streetLine").innerHTML = street
+          ? `The map says this pin is on: <b>${esc(street)}</b>. Is that your street? If not, the pin is in the wrong place.`
+          : "The map doesn't have a street name for this spot. Check the pin on the photo, or use Street View.";
+        if (!addrEdited) { $("pAddr").value = street; update(); }
+      } catch {
+        $("streetLine").textContent = "Couldn't look up the street name right now. Check the pin on the photo, or use Street View.";
+      }
+    }, 1200);
+  }
   let cur = null;
   function update() {
     if (!pin) return;
+    lookupStreet();
     if (!confirmed) {
       cur = null;
       const ll0 = pin.getLatLng();
@@ -240,9 +281,9 @@
     const code = PlaceCode.encode(ll.lat, ll.lng);
     if (!code) return;
     const b = gate ? PlaceCode.encodeOffset(ll, pin.getLatLng()) : null;
-    const name = $("pName").value.trim(), note = $("pNote").value.trim();
-    const link = `${BASE}?c=${code}` + (b ? `&b=${b}` : "") + (name ? `&n=${encodeURIComponent(name)}` : "") + (note ? `&d=${encodeURIComponent(note)}` : "");
-    const msg = `Here's how to find ${name || "us"}: open ${link}` + `\n\nOr go to ${SITE} and type the code ${code}. It gives you walking directions from where you are.`;
+    const name = $("pName").value.trim(), note = $("pNote").value.trim(), addr = $("pAddr").value.trim();
+    const link = `${BASE}?c=${code}` + (b ? `&b=${b}` : "") + (name ? `&n=${encodeURIComponent(name)}` : "") + (addr ? `&a=${encodeURIComponent(addr)}` : "") + (note ? `&d=${encodeURIComponent(note)}` : "");
+    const msg = `Here's how to find ${name || "us"}${addr ? ` (${addr})` : ""}: open ${link}` + `\n\nOr go to ${SITE} and type the code ${code}. It gives you walking directions from where you are.`;
     cur = { code, name, note, link, msg, lat: ll.lat, lng: ll.lng };
     const pl = pin.getLatLng();
     $("pinInfo").textContent = `Pin: ${pl.lat.toFixed(6)}, ${pl.lng.toFixed(6)}` + (gate ? ` · Entrance: ${ll.lat.toFixed(6)}, ${ll.lng.toFixed(6)}` : "");
@@ -251,6 +292,7 @@
       <div class="card">
         <div class="qr">${q.createSvgTag({ cellSize: 6, margin: 3, scalable: true })}</div>
         ${name ? `<h3>${esc(name)}</h3>` : ""}
+        ${addr ? `<p>${esc(addr)}</p>` : ""}
         <div class="code big">${code}</div>
         <p>Scan for walking directions, or type the code at ${esc(SITE)}</p>
       </div>

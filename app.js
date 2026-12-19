@@ -1,15 +1,25 @@
 // Location Finder Lagos: visitor page.
 // Free services used:
-//  - Map pictures: OpenStreetMap (tile.openstreetmap.org)
-//  - Walking routes: FOSSGIS OSRM server (routing.openstreetmap.de), foot profile
+//  - Map pictures: OpenStreetMap, satellite photos from Esri (see maplayers.js)
+//  - Routes: FOSSGIS OSRM servers (routing.openstreetmap.de)
+//      walking  -> routed-foot  (uses footpaths, ignores one-way streets)
+//      driving  -> routed-car   (follows one-way streets, no footpaths)
 {
-  const ROUTER = "https://routing.openstreetmap.de/routed-foot/route/v1/foot/";
+  const ROUTERS = {
+    foot: "https://routing.openstreetmap.de/routed-foot/route/v1/foot/",
+    car: "https://routing.openstreetmap.de/routed-car/route/v1/driving/"
+  };
+  const COLORS = { foot: "#f7c600", car: "#0a5cff" };
   const LAGOS = [6.5244, 3.3792];
+  const ROUGH = 100;        // metres: phone location worse than this is "rough"
+  const CLOSE = 200;        // metres: show the pointing arrow when this close
+  const DETOUR = 3;         // a route this many times longer than straight-line is suspicious
   const $ = id => document.getElementById(id);
 
-  let map, meMarker, accCircle, destMarker, routeLine;
-  let dest = null, me = null, route = null, stepIdx = 0;
+  let map, meMarker, accCircle, destMarker, lines = null, directLine = null;
+  let dest = null, me = null, meAcc = 0, routes = {}, mode = "foot", stepIdx = 0;
   let lastRouteAt = 0, routing = false, follow = true, watchId = null, arrived = false, manualStart = false;
+  let firstFixAt = 0, heading = null;
 
   // ---------- helpers ----------
   const R = 6371000, rad = d => d * Math.PI / 180;
@@ -17,6 +27,11 @@
     const dLat = rad(b[0] - a[0]), dLng = rad(b[1] - a[1]);
     const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLng / 2) ** 2;
     return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  function bearing(a, b) {
+    const y = Math.sin(rad(b[1] - a[1])) * Math.cos(rad(b[0]));
+    const x = Math.cos(rad(a[0])) * Math.sin(rad(b[0])) - Math.sin(rad(a[0])) * Math.cos(rad(b[0])) * Math.cos(rad(b[1] - a[1]));
+    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
   }
   // shortest distance (metres) from point p to a line made of [lat,lng] points
   function distToLine(p, pts) {
@@ -29,8 +44,7 @@
       const dx = B[0] - A[0], dy = B[1] - A[1], L = dx * dx + dy * dy;
       let t = L ? ((P[0] - A[0]) * dx + (P[1] - A[1]) * dy) / L : 0;
       t = Math.max(0, Math.min(1, t));
-      const ex = A[0] + t * dx - P[0], ey = A[1] + t * dy - P[1];
-      best = Math.min(best, Math.hypot(ex, ey));
+      best = Math.min(best, Math.hypot(A[0] + t * dx - P[0], A[1] + t * dy - P[1]));
     }
     return best;
   }
@@ -38,17 +52,19 @@
   const fmtTime = s => { const m = Math.max(1, Math.round(s / 60)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
   const compass = b => ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"][Math.round(((b % 360) + 360) % 360 / 45) % 8];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const destLL = () => [dest.lat, dest.lng];
   function setStatus(text, cls = "") { const s = $("status"); s.textContent = text; s.className = cls; }
 
   const ARROWS = { left: "←", right: "→", "slight left": "↖", "slight right": "↗", "sharp left": "↙", "sharp right": "↘", straight: "↑", uturn: "↩" };
   function stepInfo(s) {
     const m = s.maneuver, mod = m.modifier || "straight", road = s.name ? ` onto ${s.name}` : "";
     const on = s.name ? ` on ${s.name}` : "";
+    const go = mode === "car" ? "driving" : "walking";
     let text, arrow = ARROWS[mod] || "↑";
     switch (m.type) {
-      case "depart": text = `Start walking ${compass(m.bearing_after)}${on}`; arrow = "●"; break;
+      case "depart": text = `Start ${go} ${compass(m.bearing_after)}${on}`; arrow = "●"; break;
       case "arrive":
-        text = mod === "left" ? "Your destination is on your left" : mod === "right" ? "Your destination is on your right" : "You have reached your destination";
+        text = mod === "left" ? "The place is on your left" : mod === "right" ? "The place is on your right" : "You have reached the end of the route";
         arrow = "★"; break;
       case "roundabout": case "rotary": case "roundabout turn":
         text = `At the roundabout, take exit ${m.exit || 1}${road}`; arrow = "⟳"; break;
@@ -99,7 +115,7 @@
   }
 
   function openPlace(p, push) {
-    dest = p; route = null; stepIdx = 0; arrived = false; manualStart = false; follow = true;
+    dest = p; routes = {}; stepIdx = 0; arrived = false; manualStart = false; follow = true; firstFixAt = 0; me = null;
     if (push) history.pushState(null, "", p.code ? `?c=${encodeURIComponent(p.code)}` : location.search);
     $("start").hidden = true;
     $("nav").classList.add("on");
@@ -107,17 +123,22 @@
     $("destArea").textContent = p.area || "";
     $("destNote").textContent = p.note || "";
     $("destNote").hidden = !p.note;
-    $("summary").hidden = true;
+    $("modes").hidden = true;
     $("next").classList.remove("on");
+    $("pointer").hidden = true;
+    $("detour").hidden = true;
     $("steps").innerHTML = "";
-    $("gmaps").href = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=walking`;
+    setGmaps();
     initMap();
-    if (routeLine) { routeLine.remove(); routeLine = null; }
+    clearLines();
     if (destMarker) destMarker.remove();
-    destMarker = L.marker([p.lat, p.lng], { icon: L.divIcon({ className: "", html: '<div class="pin"></div>', iconSize: [30, 30], iconAnchor: [15, 30] }) })
+    destMarker = L.marker(destLL(), { icon: L.divIcon({ className: "", html: '<div class="pin"></div>', iconSize: [30, 30], iconAnchor: [15, 30] }) })
       .addTo(map).bindTooltip(p.name, { permanent: true, direction: "top", offset: [0, -28] });
-    map.setView([p.lat, p.lng], 16);
+    map.setView(destLL(), 16);
     startWatching();
+  }
+  function setGmaps() {
+    $("gmaps").href = `https://www.google.com/maps/dir/?api=1&destination=${dest.lat},${dest.lng}&travelmode=${mode === "car" ? "driving" : "walking"}`;
   }
 
   // ---------- map ----------
@@ -135,17 +156,21 @@
     });
     setTimeout(() => map.invalidateSize(), 0);
   }
+  function clearLines() {
+    if (lines) { lines.remove(); lines = null; }
+    if (directLine) { directLine.remove(); directLine = null; }
+  }
 
   function updateMe(pos, acc) {
-    me = pos;
+    me = pos; meAcc = acc;
     const icon = L.divIcon({ className: "", html: '<div class="me"></div>', iconSize: [20, 20], iconAnchor: [10, 10] });
     if (!meMarker) meMarker = L.marker(pos, { icon, zIndexOffset: 1000 }).addTo(map);
     else meMarker.setLatLng(pos);
     if (acc) {
-      if (!accCircle) accCircle = L.circle(pos, { radius: acc, weight: 0, fillColor: "#0a5cff", fillOpacity: .1, interactive: false }).addTo(map);
+      if (!accCircle) accCircle = L.circle(pos, { radius: acc, weight: 1, color: "#0a5cff", fillColor: "#0a5cff", fillOpacity: .1, interactive: false }).addTo(map);
       else accCircle.setLatLng(pos).setRadius(acc);
-    }
-    onMove(acc || 0);
+    } else if (accCircle) { accCircle.remove(); accCircle = null; }
+    onMove();
   }
 
   // ---------- location ----------
@@ -154,14 +179,16 @@
     if (!("geolocation" in navigator)) return noLocation("This phone or browser can't share its location.");
     setStatus("Finding where you are… If your phone asks, tap Allow.");
     watchId = navigator.geolocation.watchPosition(
-      p => { manualStart = false; updateMe([p.coords.latitude, p.coords.longitude], p.coords.accuracy); },
+      p => {
+        manualStart = false;
+        if (!firstFixAt) firstFixAt = Date.now();
+        updateMe([p.coords.latitude, p.coords.longitude], p.coords.accuracy);
+      },
       err => {
         if (me && !manualStart) return; // keep using the last known spot
-        noLocation(err.code === 1
-          ? "Location is turned off for this site."
-          : "We couldn't find your location yet.");
+        noLocation(err.code === 1 ? "Location is turned off for this site." : "We couldn't find your location yet.");
       },
-      { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 }
     );
   }
   function stopWatching() { if (watchId !== null) navigator.geolocation.clearWatch(watchId); watchId = null; }
@@ -171,46 +198,67 @@
   }
 
   // ---------- routing ----------
+  async function fetchRoute(kind) {
+    const url = `${ROUTERS[kind]}${me[1]},${me[0]};${dest.lng},${dest.lat}?overview=full&geometries=geojson&steps=true`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    if (data.code !== "Ok" || !data.routes?.length) throw new Error(data.code || "No route");
+    const r = data.routes[0];
+    r.pts = r.geometry.coordinates.map(c => [c[1], c[0]]);
+    r.steps = r.legs[0].steps;
+    return r;
+  }
   async function getRoute() {
     if (!me || !dest || routing) return;
     routing = true; lastRouteAt = Date.now();
+    const from = me.slice();
     try {
-      const url = `${ROUTER}${me[1]},${me[0]};${dest.lng},${dest.lat}?overview=full&geometries=geojson&steps=true`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const data = await res.json();
-      if (data.code !== "Ok" || !data.routes?.length) throw new Error(data.code || "No route");
-      route = data.routes[0];
-      route.pts = route.geometry.coordinates.map(c => [c[1], c[0]]);
-      route.steps = route.legs[0].steps;
+      // walking first; driving a moment later (the free server asks for at most 1 request a second)
+      routes.foot = await fetchRoute("foot").catch(() => null);
+      await new Promise(r => setTimeout(r, 1100));
+      routes.car = await fetchRoute("car").catch(() => null);
+      routes.from = from;
+      if (!routes[mode]) mode = routes.foot ? "foot" : routes.car ? "car" : "foot";
       stepIdx = 0;
-      drawRoute();
-      setStatus("Follow the yellow line. The next turn is shown above.");
+      drawRoutes();
       if (follow) fitAll();
-    } catch (e) {
-      route = null;
-      if (routeLine) routeLine.remove();
-      routeLine = L.polyline([me, [dest.lat, dest.lng]], { color: "#d7261e", weight: 4, dashArray: "8 10" }).addTo(map);
-      const d = dist(me, [dest.lat, dest.lng]);
-      setStatus(`We couldn't load a walking route right now. The place is ${fmtDist(d)} away, towards the ${compass(bearing(me, [dest.lat, dest.lng]))} (dotted line). Try "Open in Google Maps" as a backup.`, "warn");
+      onMove();
     } finally { routing = false; }
   }
-  function bearing(a, b) {
-    const y = Math.sin(rad(b[1] - a[1])) * Math.cos(rad(b[0]));
-    const x = Math.cos(rad(a[0])) * Math.sin(rad(b[0])) - Math.sin(rad(a[0])) * Math.cos(rad(b[0])) * Math.cos(rad(b[1] - a[1]));
-    return Math.atan2(y, x) * 180 / Math.PI;
-  }
 
-  function drawRoute() {
-    if (routeLine) routeLine.remove();
-    routeLine = L.layerGroup([
-      L.polyline(route.pts, { color: "#111", weight: 9, opacity: .85 }),
-      L.polyline(route.pts, { color: "#f7c600", weight: 5 })
-    ]).addTo(map);
-    $("summary").hidden = false;
-    $("sumDist").textContent = fmtDist(route.distance);
-    $("sumTime").textContent = fmtTime(route.duration);
-    $("steps").innerHTML = route.steps.map((s, i) => {
+  function drawRoutes() {
+    clearLines();
+    lines = L.layerGroup().addTo(map);
+    // the route not chosen is drawn thinner underneath
+    (mode === "foot" ? ["car", "foot"] : ["foot", "car"]).forEach(k => {
+      const r = routes[k]; if (!r) return;
+      const on = k === mode;
+      L.polyline(r.pts, { color: k === "foot" ? "#111" : "#fff", weight: on ? 10 : 6, opacity: on ? .9 : .5, interactive: false }).addTo(lines);
+      L.polyline(r.pts, { color: COLORS[k], weight: on ? 6 : 3, opacity: on ? 1 : .7, dashArray: k === "car" && !on ? "6 8" : null, interactive: false }).addTo(lines);
+    });
+    const r = routes[mode];
+    // the last few metres from the end of the road to the exact pin
+    if (r) {
+      const end = r.pts[r.pts.length - 1];
+      if (dist(end, destLL()) > 10) L.polyline([end, destLL()], { color: "#d7261e", weight: 4, dashArray: "4 8", interactive: false }).addTo(lines);
+    }
+    // the two choices, which double as the colour key
+    $("modes").hidden = false;
+    [["foot", "Walking"], ["car", "Driving"]].forEach(([k, label]) => {
+      const b = $("mode-" + k), x = routes[k];
+      b.className = "mode" + (k === mode ? " on" : "");
+      b.setAttribute("aria-pressed", k === mode);
+      b.disabled = !x;
+      b.innerHTML = `<span class="swatch ${k}"></span><span><b>${label}</b> ${x ? `${fmtDist(x.distance)} · ${fmtTime(x.duration)}${k === "car" ? " (no traffic)" : ""}` : "not available"}</span>`;
+    });
+    if (!r) {
+      setStatus(`We couldn't load a route right now. Use the arrow below, or "Open in Google Maps" as a backup.`, "warn");
+      $("steps").innerHTML = "";
+      $("next").classList.remove("on");
+      return;
+    }
+    $("steps").innerHTML = r.steps.map((s, i) => {
       const { text, arrow } = stepInfo(s);
       return `<li data-i="${i}"><span class="arrow">${arrow}</span><span>${esc(text)}</span><span class="d">${s.distance ? fmtDist(s.distance) : ""}</span></li>`;
     }).join("");
@@ -218,11 +266,9 @@
   }
 
   function showStep() {
-    if (!route) return;
+    const r = routes[mode]; if (!r) return;
     [...$("steps").children].forEach((li, i) => { li.className = i < stepIdx ? "past" : i === stepIdx ? "cur" : ""; });
-    const nxt = route.steps[Math.min(stepIdx + 1, route.steps.length - 1)];
-    const cur = route.steps[stepIdx];
-    const target = stepIdx === 0 ? cur : nxt;
+    const target = stepIdx === 0 ? r.steps[0] : r.steps[Math.min(stepIdx + 1, r.steps.length - 1)];
     const { text, arrow } = stepInfo(target);
     $("next").classList.add("on");
     $("nextArrow").textContent = arrow;
@@ -231,38 +277,99 @@
     $("nextDist").textContent = me && stepIdx > 0 ? `in ${fmtDist(dist(me, [loc[1], loc[0]]))}` : "";
   }
 
-  function onMove(acc) {
+  // ---------- the pointing arrow for the last stretch ----------
+  function showPointer(d, b, why) {
+    $("pointer").hidden = false;
+    $("ptDist").textContent = `${fmtDist(d)} away, to the ${compass(b)}`;
+    $("ptWhy").textContent = why;
+    const rot = heading === null ? b : b - heading;
+    $("ptArrow").style.transform = `rotate(${rot}deg)`;
+    $("ptHint").textContent = heading === null
+      ? "The arrow points the way on the map (north is up). Hold your phone flat and face the same way as the map."
+      : "Hold your phone flat. The arrow turns as you turn.";
+    $("compassBtn").hidden = heading !== null || !needsPermission();
+    if (directLine) directLine.setLatLngs([me, destLL()]);
+    else directLine = L.polyline([me, destLL()], { color: "#d7261e", weight: 4, dashArray: "4 8", interactive: false }).addTo(map);
+  }
+  function hidePointer() {
+    $("pointer").hidden = true;
+    if (directLine) { directLine.remove(); directLine = null; }
+  }
+  // Phone compass. Android gives it straight away; iPhone asks permission after a tap.
+  const needsPermission = () => typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function";
+  function onOrient(e) {
+    let h = null;
+    if (typeof e.webkitCompassHeading === "number") h = e.webkitCompassHeading;
+    else if (e.absolute && typeof e.alpha === "number") h = 360 - e.alpha;
+    if (h === null) return;
+    heading = (h + (screen.orientation?.angle || 0)) % 360;
+    if (me && dest && !$("pointer").hidden) showPointer(dist(me, destLL()), bearing(me, destLL()), $("ptWhy").textContent);
+  }
+  if ("ondeviceorientationabsolute" in window) addEventListener("deviceorientationabsolute", onOrient);
+  else if (!needsPermission()) addEventListener("deviceorientation", onOrient);
+  $("compassBtn").addEventListener("click", async () => {
+    try { if (await DeviceOrientationEvent.requestPermission() === "granted") addEventListener("deviceorientation", onOrient); }
+    catch { $("ptHint").textContent = "Compass isn't available. Use the map: north is up."; }
+  });
+
+  // ---------- every time the phone's location changes ----------
+  function onMove() {
     if (!dest || !me) return;
-    const toDest = dist(me, [dest.lat, dest.lng]);
-    if (toDest <= Math.min(40, Math.max(25, acc))) {
+    const toDest = dist(me, destLL()), b = bearing(me, destLL());
+    const rough = meAcc > ROUGH;
+
+    if (toDest <= Math.min(40, Math.max(20, meAcc))) {
+      hidePointer();
       if (!arrived) { arrived = true; setStatus(dest.name === "Shared location" ? "You have arrived." : `You have arrived at ${dest.name}.`, "done"); }
       return;
     }
     arrived = false;
-    if (follow && route) map.panTo(me, { animate: true });
-    if (!route) { if (Date.now() - lastRouteAt > 8000) getRoute(); return; }
+    if (follow && routes[mode]) map.panTo(me, { animate: true });
 
-    const off = distToLine(me, route.pts);
-    if (off > 45 && acc < 60 && Date.now() - lastRouteAt > 15000) {
+    // Fix B: a rough location gives a wrong route, so wait a little for GPS to lock on
+    if (rough && !routes.foot && !routes.car && Date.now() - firstFixAt < 15000) {
+      setStatus(`Your location is rough (within about ${fmtDist(meAcc)}). Step outside or wait a moment while your phone finds you…`, "warn");
+      return;
+    }
+    if (!routes.foot && !routes.car) { if (Date.now() - lastRouteAt > 8000) { setStatus("Finding the best route…"); getRoute(); } return; }
+
+    const r = routes[mode];
+    // left the route? find a new one
+    if (r && distToLine(me, r.pts) > 45 && meAcc < 60 && Date.now() - lastRouteAt > 15000) {
       setStatus("You've left the route. Finding a new way…");
       getRoute();
       return;
     }
-    // move to the next instruction once we're close to the next turn
-    while (stepIdx < route.steps.length - 1) {
-      const loc = route.steps[stepIdx + 1].maneuver.location;
-      if (dist(me, [loc[1], loc[0]]) < 20) stepIdx++; else break;
+    if (r) {
+      while (stepIdx < r.steps.length - 1) {
+        const loc = r.steps[stepIdx + 1].maneuver.location;
+        if (dist(me, [loc[1], loc[0]]) < 20) stepIdx++; else break;
+      }
+      showStep();
     }
-    showStep();
-    setStatus(`${fmtDist(toDest)} to go in a straight line. Follow the yellow line.`);
+
+    // Fix F: a route far longer than the straight distance means the map is missing a shortcut
+    const straightAtStart = routes.from ? dist(routes.from, destLL()) : toDest;
+    const detour = mode === "foot" && r && straightAtStart < 1500 && r.distance > DETOUR * Math.max(straightAtStart, 50);
+    $("detour").hidden = !detour;
+
+    // Fix E: when close, or when the route is a big detour, point straight at the place
+    if (toDest <= CLOSE) showPointer(toDest, b, "You're close. Follow the arrow; small paths may not be on the map.");
+    else if (detour) showPointer(toDest, b, "The route is a long way round. The arrow shows the direct way.");
+    else hidePointer();
+
+    let msg = mode === "car" ? "Follow the blue line." : "Follow the yellow line.";
+    if (toDest <= CLOSE) msg = "Almost there. Follow the arrow below.";
+    if (rough) setStatus(`Your location is rough (within about ${fmtDist(meAcc)}), so the route may be off. Step outside for a better signal.`, "warn");
+    else setStatus(`${fmtDist(toDest)} away in a straight line. ${msg}`);
   }
 
   function fitAll() {
     map.invalidateSize();
-    const b = L.latLngBounds([[dest.lat, dest.lng]]);
+    const b = L.latLngBounds([destLL()]);
     if (me) b.extend(me);
-    if (route) b.extend(L.latLngBounds(route.pts));
-    map.fitBounds(b, { padding: [40, 40], maxZoom: 17 });
+    if (routes[mode]) b.extend(L.latLngBounds(routes[mode].pts));
+    map.fitBounds(b, { padding: [40, 40], maxZoom: 18 });
   }
 
   // ---------- buttons ----------
@@ -279,9 +386,14 @@
   $("changeBtn").addEventListener("click", () => { history.pushState(null, "", location.pathname); showStart(); });
   $("recenterBtn").addEventListener("click", () => { follow = true; if (me) map.setView(me, 17); });
   $("overviewBtn").addEventListener("click", () => { follow = false; fitAll(); });
+  $("modes").addEventListener("click", e => {
+    const b = e.target.closest("button.mode"); if (!b || b.disabled) return;
+    mode = b.id === "mode-car" ? "car" : "foot";
+    stepIdx = 0; setGmaps(); drawRoutes(); onMove();
+  });
   $("steps").addEventListener("click", e => {
-    const li = e.target.closest("li"); if (!li || !route) return;
-    const loc = route.steps[+li.dataset.i].maneuver.location;
+    const li = e.target.closest("li"), r = routes[mode]; if (!li || !r) return;
+    const loc = r.steps[+li.dataset.i].maneuver.location;
     follow = false; map.setView([loc[1], loc[0]], 18);
   });
 

@@ -24,6 +24,10 @@
     <div>
       <div id="pickMap"></div>
       <p class="small" id="pinInfo">No pin yet.</p>
+      <div id="confirmBox" hidden>
+        <p id="confirmText"></p>
+        <button class="go" id="confirmBtn" type="button">Yes, the pin is right</button>
+      </div>
     </div>
     <div class="form">
       <h3 class="step">1. Where is the place?</h3>
@@ -71,21 +75,39 @@
 
   // ---------- map and pin ----------
   const map = L.map("pickMap").setView([6.5244, 3.3792], 12);
-  addMapLayers(map);
+  addMapLayers(map, true); // satellite photos by default here, so the host can see their own roof
   const icon = L.divIcon({ className: "", html: '<div class="pin new"></div>', iconSize: [30, 30], iconAnchor: [15, 30] });
-  let pin = null, accCircle = null;
+  let pin = null, accCircle = null, confirmed = false, pinAcc = null;
 
-  function setPin(lat, lng, zoom) {
+  // acc = how accurate the phone said this spot is (only for GPS pins)
+  function setPin(lat, lng, zoom, acc) {
     if (!PlaceCode.inLagos(lat, lng)) {
       $("pinInfo").textContent = "That spot is outside Lagos State. Location Finder works in Lagos State only for now.";
       return false;
     }
-    if (!pin) { pin = L.marker([lat, lng], { icon, draggable: true }).addTo(map); pin.on("dragend", () => { clearAcc(); update(); }); }
+    if (!pin) { pin = L.marker([lat, lng], { icon, draggable: true }).addTo(map); pin.on("dragend", () => { stopGps(); clearAcc(); pinAcc = null; confirmed = false; askConfirm(); update(); }); }
     else pin.setLatLng([lat, lng]);
     if (zoom) map.setView([lat, lng], zoom);
+    pinAcc = acc ?? null; confirmed = false;
+    askConfirm();
     update();
     return true;
   }
+  // Fix C: the host must look at the pin and confirm it before a code is made
+  const GOOD = 30; // metres
+  function askConfirm() {
+    $("confirmBox").hidden = false;
+    const rough = pinAcc !== null && pinAcc > GOOD;
+    $("confirmBox").className = rough ? "warnbox" : "okbox";
+    $("confirmText").textContent = rough
+      ? `Your phone's location is rough (within about ${Math.round(pinAcc)} m), so this pin may be in the wrong place. Wait a moment, step outside, or zoom in on the photo and drag the pin onto your gate.`
+      : "Is the pin exactly on your gate or door? Zoom in on the satellite photo and drag the pin if it's off.";
+    $("confirmBtn").textContent = rough ? "Use this pin anyway" : "Yes, the pin is right";
+  }
+  $("confirmBtn").addEventListener("click", () => {
+    stopGps(); confirmed = true; $("confirmBox").hidden = true; update();
+    $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   function clearAcc() { if (accCircle) { accCircle.remove(); accCircle = null; } }
   map.on("click", e => { stopGps(); clearAcc(); setPin(e.latlng.lat, e.latlng.lng); });
 
@@ -100,25 +122,29 @@
     if (watch !== null) { stopGps(); $("hereMsg").textContent = best ? `Pin kept (accurate to about ${Math.round(best.acc)} m). Drag it if it's slightly off.` : ""; return; }
     if (!("geolocation" in navigator)) { $("hereMsg").textContent = "This browser can't share its location. Search or tap the map instead."; return; }
     best = null;
-    $("hereBtn").textContent = "Done, keep this spot";
+    $("hereBtn").textContent = "Stop finding my location";
     $("hereMsg").textContent = "Finding your spot… If your phone asks, tap Allow. Stand still; it gets more accurate over a few seconds.";
     watch = navigator.geolocation.watchPosition(p => {
       const c = p.coords;
       if (best && c.accuracy >= best.acc) return; // only take readings that are more accurate
       best = { lat: c.latitude, lng: c.longitude, acc: c.accuracy };
-      if (!setPin(best.lat, best.lng, 18)) { stopGps(); return; }
-      if (!accCircle) accCircle = L.circle([best.lat, best.lng], { radius: best.acc, weight: 0, fillColor: "#008751", fillOpacity: .15, interactive: false }).addTo(map);
+      // Fix A: a first reading can come from phone masts and be kilometres off, so keep listening
+      if (!setPin(best.lat, best.lng, best.acc > 300 ? 15 : 18, best.acc)) { stopGps(); return; }
+      // Fix B: the shaded circle shows how sure the phone is
+      if (!accCircle) accCircle = L.circle([best.lat, best.lng], { radius: best.acc, weight: 2, color: "#008751", fillColor: "#008751", fillOpacity: .15, interactive: false }).addTo(map);
       else accCircle.setLatLng([best.lat, best.lng]).setRadius(best.acc);
-      $("hereMsg").textContent = best.acc <= 10
-        ? `Great: accurate to about ${Math.round(best.acc)} m. Press "Done, keep this spot".`
-        : `Accurate to about ${Math.round(best.acc)} m so far. Standing outdoors or near a window helps. Drag the pin if it's off.`;
+      $("hereMsg").className = best.acc <= GOOD ? "small" : "small warntext";
+      $("hereMsg").textContent = best.acc <= GOOD
+        ? `Good: accurate to about ${Math.round(best.acc)} m. Check the pin on the map, then confirm it below the map.`
+        : `Finding your exact location… so far only accurate to about ${Math.round(best.acc)} m. Step outside or near a window and wait a few seconds.`;
       if (best.acc <= 5) stopGps();
     }, err => {
+      if (err.code !== 1 && best) return; // a hiccup: keep listening and keep the pin we have
       stopGps();
       $("hereMsg").textContent = err.code === 1
         ? "Location is turned off for this site. Allow it in your browser settings, or search or tap the map instead."
         : "Couldn't get your location. Search or tap the map instead.";
-    }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+    }, { enableHighAccuracy: true, maximumAge: 0, timeout: 60000 });
     gpsTimer = setTimeout(() => { if (watch !== null) { stopGps(); if (best) $("hereMsg").textContent = `Pin set (accurate to about ${Math.round(best.acc)} m). Drag it if it's slightly off.`; } }, 45000);
   });
 
@@ -162,6 +188,13 @@
   let cur = null;
   function update() {
     if (!pin) return;
+    if (!confirmed) {
+      cur = null;
+      const ll0 = pin.getLatLng();
+      $("pinInfo").textContent = `Pin: ${ll0.lat.toFixed(6)}, ${ll0.lng.toFixed(6)}`;
+      $("result").innerHTML = '<p class="small">Check the pin on the map and press "Yes, the pin is right". Your code appears here.</p>';
+      return;
+    }
     const ll = pin.getLatLng();
     const code = PlaceCode.encode(ll.lat, ll.lng);
     if (!code) return;

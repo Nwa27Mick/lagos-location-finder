@@ -1,7 +1,7 @@
 // Map backgrounds: the normal street map and a satellite (aerial photo) view,
 // with a big "Satellite / Map" button. The visitor's choice is remembered on their phone.
 // Satellite photos: Esri World Imagery (free to show with the credit line below).
-function addMapLayers(map) {
+function addMapLayers(map, satByDefault) {
   const street = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -17,8 +17,8 @@ function addMapLayers(map) {
     L.tileLayer(esri + "Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 })
   ]);
 
-  let sat = false;
-  try { sat = localStorage.getItem("lf-sat") === "1"; } catch {}
+  let sat = !!satByDefault;
+  try { const v = localStorage.getItem("lf-sat"); if (v !== null && !satByDefault) sat = v === "1"; } catch {}
   (sat ? satellite : street).addTo(map);
 
   const Toggle = L.Control.extend({

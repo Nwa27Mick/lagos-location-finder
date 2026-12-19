@@ -29,6 +29,14 @@ A small website that gives first-time visitors walking directions in Lagos.
 
 The code itself holds the exact spot (to within about half a metre), so it works on any phone with no database and no sign-up. It only works inside Lagos State. A typed code gives the spot only; the link and QR code also carry the name and directions.
 
+## How it avoids wrong pins and long detours
+
+- **Host pins:** the phone keeps listening until GPS is accurate (about 30 m or better). A shaded circle shows how sure it is, and the host must confirm the pin on the satellite photo (or drag it onto the gate) before a code is made.
+- **Rough guest location:** the guest sees a warning and the app waits up to 15 seconds for a better GPS reading before planning a route.
+- **Walking vs driving:** both routes are drawn. Yellow is walking (footpaths allowed, one-way streets ignored). Blue is driving (follows one-way streets). Tap either one to get its turn-by-turn directions.
+- **Close range:** within 200 m, a big arrow points straight at the place, because small paths in markets and estates are often missing from the map.
+- **Bad routes:** if the walking route is more than 3 times the straight distance, the app warns that the map is probably missing a shortcut and shows the arrow.
+
 ## Free services it uses (no accounts or keys needed)
 
 - Map pictures: OpenStreetMap

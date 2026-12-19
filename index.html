@@ -39,10 +39,16 @@
         <div><h2 id="destName"></h2><div class="area" id="destArea"></div><div class="note" id="destNote" hidden></div></div>
         <button class="ghost" id="changeBtn" type="button">Change</button>
       </div>
-      <div id="summary" hidden>
-        <div><b id="sumDist"></b><span>walking distance</span></div>
-        <div><b id="sumTime"></b><span>about this long</span></div>
+      <div id="modes" hidden>
+        <button type="button" class="mode" id="mode-foot"></button>
+        <button type="button" class="mode" id="mode-car"></button>
       </div>
+      <div id="pointer" hidden>
+        <svg id="ptArrow" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6 L80 88 L50 70 L20 88 Z" fill="#d7261e" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>
+        <div><b id="ptDist"></b><span id="ptWhy"></span><span class="small" id="ptHint"></span>
+          <button type="button" class="ghost" id="compassBtn" hidden>Turn on compass</button></div>
+      </div>
+      <div id="detour" class="warnbox" hidden>The walking route is much longer than the straight distance, so the map is probably missing a shortcut (a footpath, a gate or a path through a market or estate). Use the arrow, or ask someone nearby for the last bit.</div>
       <div id="next"><div class="arrow" id="nextArrow"></div><div><b id="nextText"></b><span class="small" id="nextDist"></span></div></div>
       <div id="status" role="status">Finding where you are…</div>
       <div class="row">

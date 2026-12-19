@@ -121,3 +121,13 @@ textarea{width:100%;font:14px/1.4 ui-monospace,monospace;border-radius:10px;padd
 .okbox{background:light-dark(#e3f4ea,#0f2a1b);border-radius:10px;padding:10px 12px;margin:8px 0}
 #confirmBox p{margin:0 0 8px}
 .warntext{color:light-dark(#8a2a00,#ffb38a);font-weight:700}
+#alts{display:grid;gap:6px;margin:0 0 8px}
+#alts p{margin:0}
+.alt{background:var(--soft);color:var(--ink);font-weight:400;font-size:14px;text-align:start;min-height:40px;border:2px solid transparent}
+.alt.on{border-color:var(--ink)}
+.alt b{margin-right:6px}
+.gate{width:34px;height:34px;border-radius:8px;background:#008751;color:#fff;font:800 13px/30px Figtree,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+#pickMap.picking{outline:4px solid #008751;cursor:crosshair}
+#gateBox p{margin:0 0 8px}
+.route-tag{background:#111;color:#f7c600;border:0;font-weight:700;padding:2px 8px}
+.route-tag::before{display:none}

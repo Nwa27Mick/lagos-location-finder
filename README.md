@@ -34,6 +34,9 @@ The code itself holds the exact spot (to within about half a metre), so it works
 - **Host pins:** the phone keeps listening until GPS is accurate (about 30 m or better). A shaded circle shows how sure it is, and the host must confirm the pin on the satellite photo (or drag it onto the gate) before a code is made.
 - **Rough guest location:** the guest sees a warning and the app waits up to 15 seconds for a better GPS reading before planning a route.
 - **Walking vs driving:** both routes are drawn. Yellow is walking (footpaths allowed, one-way streets ignored). Blue is driving (follows one-way streets). Tap either one to get its turn-by-turn directions.
+- **More accurate host pin:** GPS readings are averaged over several seconds, and the host is asked to check the pin against their roof on the satellite photo (indoors, GPS is often 10 to 30 m off).
+- **Entrance:** the host can mark the gate guests should use. The code points to the entrance; the link and QR code also show the building behind it.
+- **Route choices:** up to three routes are shown. The quickest is labelled "Best route"; tap another to follow it.
 - **Close range:** within 200 m, a big arrow points straight at the place, because small paths in markets and estates are often missing from the map.
 - **Bad routes:** if the walking route is more than 3 times the straight distance, the app warns that the map is probably missing a shortcut and shows the arrow.
 

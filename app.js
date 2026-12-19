@@ -16,8 +16,8 @@
   const DETOUR = 3;         // a route this many times longer than straight-line is suspicious
   const $ = id => document.getElementById(id);
 
-  let map, meMarker, accCircle, destMarker, lines = null, directLine = null;
-  let dest = null, me = null, meAcc = 0, routes = {}, mode = "foot", stepIdx = 0;
+  let map, meMarker, accCircle, destMarker, bldLayer = null, lines = null, directLine = null;
+  let dest = null, me = null, meAcc = 0, routes = {}, alts = {}, mode = "foot", stepIdx = 0;
   let lastRouteAt = 0, routing = false, follow = true, watchId = null, arrived = false, manualStart = false;
   let firstFixAt = 0, heading = null;
 
@@ -97,7 +97,13 @@
   function destFromUrl() {
     const q = new URLSearchParams(location.search);
     const code = q.get("c") || q.get("p");
-    if (code) { const r = findCode(code, q.get("n"), q.get("d")); return r.error ? { missing: codeError(code, r.error) } : r; }
+    if (code) {
+      const r = findCode(code, q.get("n"), q.get("d"));
+      if (r.error) return { missing: codeError(code, r.error) };
+      // the code is the entrance; "b" (from the link) is where the building itself is
+      if (q.get("b")) r.building = PlaceCode.decodeOffset(r, q.get("b"));
+      return r;
+    }
     if (q.get("to")) {
       const [lat, lng] = q.get("to").split(",").map(Number);
       if (isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180)
@@ -115,7 +121,7 @@
   }
 
   function openPlace(p, push) {
-    dest = p; routes = {}; stepIdx = 0; arrived = false; manualStart = false; follow = true; firstFixAt = 0; me = null;
+    dest = p; routes = {}; alts = {}; stepIdx = 0; arrived = false; manualStart = false; follow = true; firstFixAt = 0; me = null;
     if (push) history.pushState(null, "", p.code ? `?c=${encodeURIComponent(p.code)}` : location.search);
     $("start").hidden = true;
     $("nav").classList.add("on");
@@ -132,8 +138,22 @@
     initMap();
     clearLines();
     if (destMarker) destMarker.remove();
-    destMarker = L.marker(destLL(), { icon: L.divIcon({ className: "", html: '<div class="pin"></div>', iconSize: [30, 30], iconAnchor: [15, 30] }) })
-      .addTo(map).bindTooltip(p.name, { permanent: true, direction: "top", offset: [0, -28] });
+    if (bldLayer) { bldLayer.remove(); bldLayer = null; }
+    if (p.building) {
+      // separate entrance: guests are routed to the gate, then see the building behind it
+      destMarker = L.marker(destLL(), { icon: L.divIcon({ className: "", html: '<div class="gate">IN</div>', iconSize: [34, 34], iconAnchor: [17, 17] }), zIndexOffset: 500 })
+        .addTo(map).bindTooltip("Entrance", { permanent: true, direction: "bottom", offset: [0, 16] });
+      const bl = [p.building.lat, p.building.lng];
+      bldLayer = L.layerGroup([
+        L.polyline([destLL(), bl], { color: "#008751", weight: 3, dashArray: "2 6", interactive: false }),
+        L.marker(bl, { icon: L.divIcon({ className: "", html: '<div class="pin"></div>', iconSize: [30, 30], iconAnchor: [15, 30] }) })
+          .bindTooltip(p.name, { permanent: true, direction: "top", offset: [0, -28] })
+      ]).addTo(map);
+      $("destArea").textContent = `${p.area} · Directions go to the entrance (green IN)`;
+    } else {
+      destMarker = L.marker(destLL(), { icon: L.divIcon({ className: "", html: '<div class="pin"></div>', iconSize: [30, 30], iconAnchor: [15, 30] }) })
+        .addTo(map).bindTooltip(p.name, { permanent: true, direction: "top", offset: [0, -28] });
+    }
     map.setView(destLL(), 16);
     startWatching();
   }
@@ -199,15 +219,18 @@
 
   // ---------- routing ----------
   async function fetchRoute(kind) {
-    const url = `${ROUTERS[kind]}${me[1]},${me[0]};${dest.lng},${dest.lat}?overview=full&geometries=geojson&steps=true`;
+    const url = `${ROUTERS[kind]}${me[1]},${me[0]};${dest.lng},${dest.lat}?overview=full&geometries=geojson&steps=true&alternatives=3`;
     const res = await fetch(url);
     if (!res.ok) throw new Error("HTTP " + res.status);
     const data = await res.json();
     if (data.code !== "Ok" || !data.routes?.length) throw new Error(data.code || "No route");
-    const r = data.routes[0];
-    r.pts = r.geometry.coordinates.map(c => [c[1], c[0]]);
-    r.steps = r.legs[0].steps;
-    return r;
+    // the first route the server gives is the quickest: that's the "best" one
+    return data.routes.slice(0, 3).map((r, i) => {
+      r.pts = r.geometry.coordinates.map(c => [c[1], c[0]]);
+      r.steps = r.legs[0].steps;
+      r.n = i;
+      return r;
+    });
   }
   async function getRoute() {
     if (!me || !dest || routing) return;
@@ -215,9 +238,11 @@
     const from = me.slice();
     try {
       // walking first; driving a moment later (the free server asks for at most 1 request a second)
-      routes.foot = await fetchRoute("foot").catch(() => null);
+      alts.foot = await fetchRoute("foot").catch(() => []);
       await new Promise(r => setTimeout(r, 1100));
-      routes.car = await fetchRoute("car").catch(() => null);
+      alts.car = await fetchRoute("car").catch(() => []);
+      routes.foot = alts.foot[0] || null;
+      routes.car = alts.car[0] || null;
       routes.from = from;
       if (!routes[mode]) mode = routes.foot ? "foot" : routes.car ? "car" : "foot";
       stepIdx = 0;
@@ -227,21 +252,36 @@
     } finally { routing = false; }
   }
 
+  // Lines: the chosen route is solid; other choices and the other travel mode are
+  // thinner and see-through, so overlapping lines stay readable.
   function drawRoutes() {
     clearLines();
     lines = L.layerGroup().addTo(map);
-    // the route not chosen is drawn thinner underneath
-    (mode === "foot" ? ["car", "foot"] : ["foot", "car"]).forEach(k => {
-      const r = routes[k]; if (!r) return;
-      const on = k === mode;
-      L.polyline(r.pts, { color: k === "foot" ? "#111" : "#fff", weight: on ? 10 : 6, opacity: on ? .9 : .5, interactive: false }).addTo(lines);
-      L.polyline(r.pts, { color: COLORS[k], weight: on ? 6 : 3, opacity: on ? 1 : .7, dashArray: k === "car" && !on ? "6 8" : null, interactive: false }).addTo(lines);
+    const other = mode === "foot" ? "car" : "foot";
+    if (routes[other]) L.polyline(routes[other].pts, { color: COLORS[other], weight: 3, opacity: .35, dashArray: "6 7", interactive: false }).addTo(lines);
+    (alts[mode] || []).forEach(x => {
+      if (x === routes[mode]) return;
+      const l = L.polyline(x.pts, { color: COLORS[mode], weight: 4, opacity: .4 }).addTo(lines);
+      l.bindTooltip(`Route ${x.n + 1}: ${fmtDist(x.distance)} · ${fmtTime(x.duration)}. Tap to use it`, { sticky: true });
+      l.on("click", () => pickRoute(x.n));
     });
+    if (routes[mode]) {
+      const casing = mode === "foot" ? "#111" : "#fff";
+      L.polyline(routes[mode].pts, { color: casing, weight: 7, opacity: .55, interactive: false }).addTo(lines);
+      L.polyline(routes[mode].pts, { color: COLORS[mode], weight: 4, opacity: .85, interactive: false }).addTo(lines);
+      if ((alts[mode] || []).length > 1) {
+        const p = routes[mode].pts[Math.floor(routes[mode].pts.length / 2)];
+        L.marker(p, { icon: L.divIcon({ className: "", html: "", iconSize: [0, 0] }), interactive: false }).addTo(lines)
+          .bindTooltip(routes[mode].n ? `Route ${routes[mode].n + 1}` : "Best route", { permanent: true, direction: "right", className: "route-tag" });
+      }
+    }
     const r = routes[mode];
     // the last few metres from the end of the road to the exact pin
     if (r) {
       const end = r.pts[r.pts.length - 1];
-      if (dist(end, destLL()) > 10) L.polyline([end, destLL()], { color: "#d7261e", weight: 4, dashArray: "4 8", interactive: false }).addTo(lines);
+      if (dist(end, destLL()) > 10) L.polyline([end, destLL()], { color: "#d7261e", weight: 3, dashArray: "4 7", interactive: false }).addTo(lines);
+      // and from where the guest stands to the nearest road the route starts on
+      if (routes.from && dist(routes.from, r.pts[0]) > 10) L.polyline([routes.from, r.pts[0]], { color: "#d7261e", weight: 3, dashArray: "4 7", interactive: false }).addTo(lines);
     }
     // the two choices, which double as the colour key
     $("modes").hidden = false;
@@ -252,6 +292,13 @@
       b.disabled = !x;
       b.innerHTML = `<span class="swatch ${k}"></span><span><b>${label}</b> ${x ? `${fmtDist(x.distance)} · ${fmtTime(x.duration)}${k === "car" ? " (no traffic)" : ""}` : "not available"}</span>`;
     });
+    // route choices for the chosen mode, best first
+    const list = alts[mode] || [];
+    $("alts").hidden = list.length < 2;
+    $("alts").innerHTML = list.length < 2 ? "" : `<p class="small">${list.length} ways to get there. Tap one to follow it:</p>` + list.map(x => {
+      const extra = x.n ? ` · ${fmtTime(x.duration - list[0].duration)} longer` : "";
+      return `<button type="button" class="alt${x === r ? " on" : ""}" data-n="${x.n}"><b>${x.n ? `Route ${x.n + 1}` : "Best route"}</b> ${fmtDist(x.distance)} · ${fmtTime(x.duration)}${extra}</button>`;
+    }).join("");
     if (!r) {
       setStatus(`We couldn't load a route right now. Use the arrow below, or "Open in Google Maps" as a backup.`, "warn");
       $("steps").innerHTML = "";
@@ -320,7 +367,13 @@
 
     if (toDest <= Math.min(40, Math.max(20, meAcc))) {
       hidePointer();
-      if (!arrived) { arrived = true; setStatus(dest.name === "Shared location" ? "You have arrived." : `You have arrived at ${dest.name}.`, "done"); }
+      if (!arrived) {
+        arrived = true;
+        if (dest.building) {
+          const bl = [dest.building.lat, dest.building.lng];
+          setStatus(`You're at the entrance. ${dest.name === "Shared location" ? "The place" : dest.name} is about ${fmtDist(dist(me, bl))} inside, to the ${compass(bearing(me, bl))}.`, "done");
+        } else setStatus(dest.name === "Shared location" ? "You have arrived." : `You have arrived at ${dest.name}.`, "done");
+      }
       return;
     }
     arrived = false;
@@ -391,6 +444,11 @@
     mode = b.id === "mode-car" ? "car" : "foot";
     stepIdx = 0; setGmaps(); drawRoutes(); onMove();
   });
+  function pickRoute(n) {
+    const x = (alts[mode] || [])[n]; if (!x) return;
+    routes[mode] = x; stepIdx = 0; drawRoutes(); onMove();
+  }
+  $("alts").addEventListener("click", e => { const b = e.target.closest("button.alt"); if (b) pickRoute(+b.dataset.n); });
   $("steps").addEventListener("click", e => {
     const li = e.target.closest("li"), r = routes[mode]; if (!li || !r) return;
     const loc = r.steps[+li.dataset.i].maneuver.location;

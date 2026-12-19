@@ -28,6 +28,11 @@
         <p id="confirmText"></p>
         <button class="go" id="confirmBtn" type="button">Yes, the pin is right</button>
       </div>
+      <div id="gateBox" class="okbox" hidden>
+        <p><b>Where do guests come in?</b> Mark the gate or door on the photo, so directions lead to the entrance and not to the back wall.</p>
+        <div class="row"><button class="go" id="gateBtn" type="button">Mark the entrance</button><button class="ghost" id="noGateBtn" type="button">Same as the pin</button></div>
+        <p class="small" id="gateMsg"></p>
+      </div>
     </div>
     <div class="form">
       <h3 class="step">1. Where is the place?</h3>
@@ -94,25 +99,55 @@
     return true;
   }
   // Fix C: the host must look at the pin and confirm it before a code is made
-  const GOOD = 30; // metres
+  const GOOD = 20; // metres
   function askConfirm() {
-    $("confirmBox").hidden = false;
+    $("confirmBox").hidden = false; $("gateBox").hidden = true;
     const rough = pinAcc !== null && pinAcc > GOOD;
     $("confirmBox").className = rough ? "warnbox" : "okbox";
     $("confirmText").textContent = rough
       ? `Your phone's location is rough (within about ${Math.round(pinAcc)} m), so this pin may be in the wrong place. Wait a moment, step outside, or zoom in on the photo and drag the pin onto your gate.`
-      : "Is the pin exactly on your gate or door? Zoom in on the satellite photo and drag the pin if it's off.";
+      : "Is the pin on your building? Indoors, phone GPS is often 10 to 30 m off. Zoom in on the satellite photo: if the pin isn't on your roof, tap your roof or drag the pin there.";
     $("confirmBtn").textContent = rough ? "Use this pin anyway" : "Yes, the pin is right";
   }
   $("confirmBtn").addEventListener("click", () => {
-    stopGps(); confirmed = true; $("confirmBox").hidden = true; update();
-    $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+    stopGps(); confirmed = true; $("confirmBox").hidden = true;
+    $("gateBox").hidden = false; update();
+    $("gateBox").scrollIntoView({ behavior: "smooth", block: "center" });
   });
   function clearAcc() { if (accCircle) { accCircle.remove(); accCircle = null; } }
-  map.on("click", e => { stopGps(); clearAcc(); setPin(e.latlng.lat, e.latlng.lng); });
+  map.on("click", e => {
+    if (gateMode) return setGate(e.latlng);
+    stopGps(); clearAcc(); setPin(e.latlng.lat, e.latlng.lng);
+  });
+
+  // ---------- the entrance guests should use ----------
+  let gate = null, gateMode = false;
+  const gateIcon = L.divIcon({ className: "", html: '<div class="gate">IN</div>', iconSize: [34, 34], iconAnchor: [17, 17] });
+  function setGate(ll) {
+    gateMode = false;
+    $("pickMap").classList.remove("picking");
+    if (pin && PlaceCode.encodeOffset(ll, pin.getLatLng()) === null) { $("gateMsg").textContent = "That's too far from the place (over 250 m). Tap the entrance closest to it."; return; }
+    if (!gate) { gate = L.marker(ll, { icon: gateIcon, draggable: true, zIndexOffset: 500 }).addTo(map); gate.on("dragend", update); }
+    else gate.setLatLng(ll);
+    $("gateMsg").textContent = "Entrance marked. Guests will be guided to it. Drag it to adjust.";
+    $("gateBtn").textContent = "Move the entrance"; $("noGateBtn").textContent = "Remove the entrance";
+    update();
+  }
+  $("gateBtn").addEventListener("click", () => {
+    gateMode = true; $("pickMap").classList.add("picking");
+    $("gateMsg").textContent = "Now tap the gate or door on the map where guests should come in.";
+    $("pickMap").scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+  $("noGateBtn").addEventListener("click", () => {
+    gateMode = false; $("pickMap").classList.remove("picking");
+    if (gate) { gate.remove(); gate = null; }
+    $("gateMsg").textContent = "Guests will be guided to the pin itself.";
+    $("gateBtn").textContent = "Mark the entrance"; $("noGateBtn").textContent = "Same as the pin";
+    update();
+  });
 
   // ---------- "I'm at the place now" ----------
-  let watch = null, best = null, gpsTimer = null;
+  let watch = null, best = null, gpsTimer = null, reads = [];
   function stopGps() {
     if (watch !== null) navigator.geolocation.clearWatch(watch);
     watch = null; clearTimeout(gpsTimer);
@@ -121,13 +156,19 @@
   $("hereBtn").addEventListener("click", () => {
     if (watch !== null) { stopGps(); $("hereMsg").textContent = best ? `Pin kept (accurate to about ${Math.round(best.acc)} m). Drag it if it's slightly off.` : ""; return; }
     if (!("geolocation" in navigator)) { $("hereMsg").textContent = "This browser can't share its location. Search or tap the map instead."; return; }
-    best = null;
+    best = null; reads = [];
     $("hereBtn").textContent = "Stop finding my location";
     $("hereMsg").textContent = "Finding your spot… If your phone asks, tap Allow. Stand still; it gets more accurate over a few seconds.";
     watch = navigator.geolocation.watchPosition(p => {
       const c = p.coords;
-      if (best && c.accuracy >= best.acc) return; // only take readings that are more accurate
-      best = { lat: c.latitude, lng: c.longitude, acc: c.accuracy };
+      // Average the good readings: single readings jump around, especially indoors.
+      reads.push({ lat: c.latitude, lng: c.longitude, acc: c.accuracy });
+      reads = reads.slice(-30);
+      const top = Math.min(...reads.map(r => r.acc));
+      const use = reads.filter(r => r.acc <= Math.max(top * 1.5, top + 5));
+      let w = 0, la = 0, ln = 0;
+      use.forEach(r => { const k = 1 / (r.acc * r.acc); w += k; la += r.lat * k; ln += r.lng * k; });
+      best = { lat: la / w, lng: ln / w, acc: top, n: use.length };
       // Fix A: a first reading can come from phone masts and be kilometres off, so keep listening
       if (!setPin(best.lat, best.lng, best.acc > 300 ? 15 : 18, best.acc)) { stopGps(); return; }
       // Fix B: the shaded circle shows how sure the phone is
@@ -135,9 +176,9 @@
       else accCircle.setLatLng([best.lat, best.lng]).setRadius(best.acc);
       $("hereMsg").className = best.acc <= GOOD ? "small" : "small warntext";
       $("hereMsg").textContent = best.acc <= GOOD
-        ? `Good: accurate to about ${Math.round(best.acc)} m. Check the pin on the map, then confirm it below the map.`
+        ? `Good: accurate to about ${Math.round(best.acc)} m (${best.n} reading${best.n > 1 ? "s" : ""} averaged). Stay still for a few more seconds, then check the pin below the map.`
         : `Finding your exact location… so far only accurate to about ${Math.round(best.acc)} m. Step outside or near a window and wait a few seconds.`;
-      if (best.acc <= 5) stopGps();
+      if (best.acc <= 5 && best.n >= 5) stopGps();
     }, err => {
       if (err.code !== 1 && best) return; // a hiccup: keep listening and keep the pin we have
       stopGps();
@@ -195,14 +236,16 @@
       $("result").innerHTML = '<p class="small">Check the pin on the map and press "Yes, the pin is right". Your code appears here.</p>';
       return;
     }
-    const ll = pin.getLatLng();
+    const ll = gate ? gate.getLatLng() : pin.getLatLng(); // guests are guided to the entrance if there is one
     const code = PlaceCode.encode(ll.lat, ll.lng);
     if (!code) return;
+    const b = gate ? PlaceCode.encodeOffset(ll, pin.getLatLng()) : null;
     const name = $("pName").value.trim(), note = $("pNote").value.trim();
-    const link = `${BASE}?c=${code}` + (name ? `&n=${encodeURIComponent(name)}` : "") + (note ? `&d=${encodeURIComponent(note)}` : "");
+    const link = `${BASE}?c=${code}` + (b ? `&b=${b}` : "") + (name ? `&n=${encodeURIComponent(name)}` : "") + (note ? `&d=${encodeURIComponent(note)}` : "");
     const msg = `Here's how to find ${name || "us"}: open ${link}` + `\n\nOr go to ${SITE} and type the code ${code}. It gives you walking directions from where you are.`;
     cur = { code, name, note, link, msg, lat: ll.lat, lng: ll.lng };
-    $("pinInfo").textContent = `Pin: ${ll.lat.toFixed(6)}, ${ll.lng.toFixed(6)}`;
+    const pl = pin.getLatLng();
+    $("pinInfo").textContent = `Pin: ${pl.lat.toFixed(6)}, ${pl.lng.toFixed(6)}` + (gate ? ` · Entrance: ${ll.lat.toFixed(6)}, ${ll.lng.toFixed(6)}` : "");
     const q = qrcode(0, "M"); q.addData(link); q.make();
     $("result").innerHTML = `<div class="share">
       <div class="card">

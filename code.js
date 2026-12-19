@@ -49,5 +49,23 @@ const PlaceCode = (() => {
     };
   }
 
-  return { encode, decode, clean, inLagos };
+  // A second spot near the first (for example the building behind an entrance gate),
+  // written as 4 characters: up to 255 m away in each direction, to half a metre.
+  const M = 111320;
+  function encodeOffset(from, to) {
+    const dy = Math.round((to.lat - from.lat) * M * 2) + 512;
+    const dx = Math.round((to.lng - from.lng) * M * Math.cos(from.lat * Math.PI / 180) * 2) + 512;
+    if (dx < 0 || dx > 1023 || dy < 0 || dy > 1023) return null;
+    const n = dy * 1024 + dx;
+    return [15, 10, 5, 0].map(sh => ABC[(n >> sh) & 31]).join("");
+  }
+  function decodeOffset(from, str) {
+    const c = clean(str);
+    if (c.length !== 4 || [...c].some(ch => !ABC.includes(ch))) return null;
+    const n = [...c].reduce((t, ch) => t * 32 + ABC.indexOf(ch), 0);
+    const dy = (Math.floor(n / 1024) - 512) / 2, dx = (n % 1024 - 512) / 2;
+    return { lat: from.lat + dy / M, lng: from.lng + dx / (M * Math.cos(from.lat * Math.PI / 180)) };
+  }
+
+  return { encode, decode, clean, inLagos, encodeOffset, decodeOffset };
 })();

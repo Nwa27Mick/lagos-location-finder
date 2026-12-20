@@ -22,10 +22,11 @@ A small website that gives first-time visitors walking directions in Lagos.
 
 ## How a host makes a code
 
-1. Open `create.html` on the site.
-2. Either stand at the place and press "I'm at the place now", or search a street, paste coordinates, or tap the map. Drag the pin onto the exact door.
-3. Optionally add a name and extra directions ("Blue gate, 2nd floor").
-4. An 8-character code like `9GY6-TCY9` appears, with a link, a QR code and a WhatsApp button.
+1. Open `create.html` on a phone. It finds you straight away (blue dot) and puts the pin on you. A bubble above the pin shows the street, e.g. "You are currently on Olaiya Crescent, Ikeja, Lagos".
+2. Move the map so the pin sits on the gate or building, then press "Use this spot".
+3. Not at the venue? Search the event centre or street (suggestions appear as you type), paste a location, or use "Ask someone who is there" to send a link to someone at the venue, who makes the code and sends it back.
+4. Optionally mark the entrance, and add a name, address and extra directions.
+5. An 8-character code like `9GY6-TCY9` appears, with a link, a QR code and a WhatsApp button.
 
 The code itself holds the exact spot (to within about half a metre), so it works on any phone with no database and no sign-up. It only works inside Lagos State. A typed code gives the spot only; the link and QR code also carry the name and directions.
 

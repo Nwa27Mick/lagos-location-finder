@@ -180,3 +180,12 @@ details#awayBox summary{font-weight:800;font-size:17px;cursor:pointer;min-height
 .spotline p{margin:0 0 8px}
 .hsheet .okbox p{margin:0 0 8px}
 @media print{.hsearch,.hmap,.spotline,.hsheet>section>.okbox,.hsheet label,.hsheet input,.hsheet .small,.hsheet .h{display:none!important}}
+.mapbox{position:relative;flex:1;min-height:200px;display:flex}
+.mapbox #map{flex:1}
+#locating{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);z-index:900;display:flex;gap:10px;align-items:center;background:#111;color:#fff;border-radius:999px;padding:9px 16px;font-size:14px;font-weight:700;box-shadow:0 3px 10px rgba(0,0,0,.35);width:max-content;max-width:calc(100% - 24px)}
+#locating.slow{background:#fff3c4;color:#111;border-radius:14px}
+#locating.found{background:#008751}
+#locating.found .spin{display:none}
+.spin{width:16px;height:16px;flex:none;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#f7c600;animation:spin .8s linear infinite}
+#locating.slow .spin{border-color:rgba(0,0,0,.2);border-top-color:#111}
+@keyframes spin{to{transform:rotate(360deg)}}

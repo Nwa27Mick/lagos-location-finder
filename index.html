@@ -33,7 +33,10 @@
   </section>
 
   <section id="nav">
-    <div id="map" aria-label="Map"></div>
+    <div class="mapbox">
+      <div id="map" aria-label="Map"></div>
+      <div id="locating" role="status" hidden><span class="spin" aria-hidden="true"></span><span id="locText">Finding your exact location…</span></div>
+    </div>
     <div id="sheet">
       <div class="dest">
         <div><h2 id="destName"></h2><div class="area" id="destArea"></div><div class="note" id="destNote" hidden></div></div>

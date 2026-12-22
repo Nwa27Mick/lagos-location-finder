@@ -182,8 +182,36 @@
     if (directLine) { directLine.remove(); directLine = null; }
   }
 
+  // ---------- "still finding your exact location" notice ----------
+  // Shown over the map until the phone's GPS is accurate to FOUND metres or better.
+  const FOUND = 20;
+  let foundAt = 0, hideTimer = null;
+  function locating(acc) {
+    const box = $("locating"), t = $("locText");
+    clearTimeout(hideTimer);
+    if (acc === null) { box.hidden = false; box.className = ""; t.textContent = "Finding your exact location… If your phone asks, tap Allow."; return; }
+    if (acc === 0) { box.hidden = true; return; } // the visitor tapped their spot by hand
+    if (acc <= FOUND) {
+      if (!foundAt) {
+        foundAt = Date.now();
+        box.hidden = false; box.className = "found";
+        t.textContent = `Location found (accurate to about ${Math.round(acc)} m)`;
+        hideTimer = setTimeout(() => { box.hidden = true; }, 3000);
+      }
+      return;
+    }
+    foundAt = 0; // got worse again: show the notice again
+    box.hidden = false;
+    const waited = firstFixAt ? (Date.now() - firstFixAt) / 1000 : 0;
+    box.className = waited > 20 ? "slow" : "";
+    t.textContent = waited > 20
+      ? `Still finding your exact location (within about ${fmtDist(acc)} so far). Step outside or away from tall buildings.`
+      : `Finding your exact location… within about ${fmtDist(acc)} so far`;
+  }
+
   function updateMe(pos, acc) {
     me = pos; meAcc = acc;
+    locating(acc);
     const icon = L.divIcon({ className: "", html: '<div class="me"></div>', iconSize: [20, 20], iconAnchor: [10, 10] });
     if (!meMarker) meMarker = L.marker(pos, { icon, zIndexOffset: 1000 }).addTo(map);
     else meMarker.setLatLng(pos);
@@ -199,6 +227,7 @@
     stopWatching();
     if (!("geolocation" in navigator)) return noLocation("This phone or browser can't share its location.");
     setStatus("Finding where you are… If your phone asks, tap Allow.");
+    foundAt = 0; locating(null);
     watchId = navigator.geolocation.watchPosition(
       p => {
         manualStart = false;
@@ -212,9 +241,11 @@
       { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 }
     );
   }
-  function stopWatching() { if (watchId !== null) navigator.geolocation.clearWatch(watchId); watchId = null; }
+  function stopWatching() {
+    $("locating").hidden = true; if (watchId !== null) navigator.geolocation.clearWatch(watchId); watchId = null; }
   function noLocation(why) {
     manualStart = true;
+    $("locating").hidden = true;
     setStatus(`${why} Tap the map where you are standing to get directions, or allow location in your browser settings and reload.`, "warn");
   }
 

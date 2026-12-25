@@ -33,7 +33,8 @@ The code itself holds the exact spot (to within about half a metre), so it works
 ## How it avoids wrong pins and long detours
 
 - **Host pins:** the phone keeps listening until GPS is accurate (about 30 m or better). A shaded circle shows how sure it is, and the host must confirm the pin on the satellite photo (or drag it onto the gate) before a code is made.
-- **Rough guest location:** the guest sees a warning and the app waits up to 15 seconds for a better GPS reading before planning a route.
+- **Rough guest location:** a "Finding your exact location" notice shows until GPS is accurate to 20 m. No route is drawn until GPS is accurate to 25 m (or 20 seconds pass), and the route is redrawn when the location gets noticeably more exact.
+- **Already there:** when the guest is within the combined GPS error of the place (30 to 60 m), no route is shown, just "You're at or very near the place" and the arrow.
 - **Walking vs driving:** both routes are drawn. Yellow is walking (footpaths allowed, one-way streets ignored). Blue is driving (follows one-way streets). Tap either one to get its turn-by-turn directions.
 - **More accurate host pin:** GPS readings are averaged over several seconds, and the host is asked to check the pin against their roof on the satellite photo (indoors, GPS is often 10 to 30 m off).
 - **Street check:** when the pin is placed, the page looks up the street and area (free OpenStreetMap lookup) so the host can tell if the pin is on the right street, and fills in an address the host can correct (house numbers usually have to be typed). A "See the street here" button opens Google Street View at the pin.

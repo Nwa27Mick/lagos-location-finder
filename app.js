@@ -13,6 +13,9 @@
   const LAGOS = [6.5244, 3.3792];
   const ROUGH = 100;        // metres: phone location worse than this is "rough"
   const CLOSE = 200;        // metres: show the pointing arrow when this close
+  const SETTLED = 25;       // metres: wait for GPS this good before drawing a route
+  const PIN_ERR = 15;       // metres: how far off a host's pin can be (their GPS has errors too)
+  let near = false;
   const DETOUR = 3;         // a route this many times longer than straight-line is suspicious
   const $ = id => document.getElementById(id);
 
@@ -122,7 +125,7 @@
   }
 
   function openPlace(p, push) {
-    dest = p; routes = {}; alts = {}; stepIdx = 0; arrived = false; manualStart = false; follow = true; firstFixAt = 0; me = null;
+    dest = p; routes = {}; alts = {}; near = false; stepIdx = 0; arrived = false; manualStart = false; follow = true; firstFixAt = 0; me = null;
     if (push) history.pushState(null, "", p.code ? `?c=${encodeURIComponent(p.code)}` : location.search);
     $("start").hidden = true;
     $("nav").classList.add("on");
@@ -267,7 +270,7 @@
   async function getRoute() {
     if (!me || !dest || routing) return;
     routing = true; lastRouteAt = Date.now();
-    const from = me.slice();
+    const from = me.slice(), fromAcc = meAcc;
     try {
       // walking first; driving a moment later (the free server asks for at most 1 request a second)
       alts.foot = await fetchRoute("foot").catch(() => []);
@@ -275,9 +278,10 @@
       alts.car = await fetchRoute("car").catch(() => []);
       routes.foot = alts.foot[0] || null;
       routes.car = alts.car[0] || null;
-      routes.from = from;
+      routes.from = from; routes.fromAcc = fromAcc;
       if (!routes[mode]) mode = routes.foot ? "foot" : routes.car ? "car" : "foot";
       stepIdx = 0;
+      if (near) return;
       drawRoutes();
       if (follow) fitAll();
       onMove();
@@ -409,16 +413,35 @@
       return;
     }
     arrived = false;
-    if (follow && routes[mode]) map.panTo(me, { animate: true });
 
-    // Fix B: a rough location gives a wrong route, so wait a little for GPS to lock on
-    if (rough && !routes.foot && !routes.car && Date.now() - firstFixAt < 15000) {
-      setStatus(`Your location is rough (within about ${fmtDist(meAcc)}). Step outside or wait a moment while your phone finds you…`, "warn");
+    // Very near: both GPS dots can be 10 to 30 m off, so a route would only send people
+    // round the block. Within the combined error, just say so and point the way.
+    const nearR = Math.min(60, Math.max(30, (meAcc || 0) + PIN_ERR));
+    if (toDest <= nearR || (near && toDest <= nearR + 15)) {
+      if (!near) { near = true; hideRoute(); }
+      showPointer(toDest, b, "The place is within GPS error of you, so there's no route to follow. Look around; the arrow shows roughly which way.");
+      setStatus(`You're at or very near ${dest.name === "Shared location" ? "the place" : dest.name}.`, "done");
       return;
     }
-    if (!routes.foot && !routes.car) { if (Date.now() - lastRouteAt > 8000) { setStatus("Finding the best route…"); getRoute(); } return; }
+    if (near) { near = false; routes = {}; alts = {}; lastRouteAt = 0; } // walked away again: plan a fresh route
+
+    if (follow && routes[mode]) map.panTo(me, { animate: true });
+
+    // Don't draw a route from a rough reading: wait for GPS to settle (up to 20 seconds)
+    const settled = meAcc <= SETTLED || Date.now() - firstFixAt > 20000;
+    if (!routes.foot && !routes.car) {
+      if (!settled) { setStatus("Waiting for your exact location before showing the route…"); return; }
+      if (Date.now() - lastRouteAt > 8000) { setStatus("Finding the best route…"); getRoute(); }
+      return;
+    }
 
     const r = routes[mode];
+    // location got noticeably better since the route was planned? redraw it from the better spot
+    if (routes.from && routes.fromAcc - meAcc > 15 && dist(me, routes.from) > 15 && Date.now() - lastRouteAt > 5000) {
+      setStatus("Your location got more exact. Updating the route…");
+      getRoute();
+      return;
+    }
     // left the route? find a new one
     if (r && distToLine(me, r.pts) > 45 && meAcc < 60 && Date.now() - lastRouteAt > 15000) {
       setStatus("You've left the route. Finding a new way…");
@@ -447,6 +470,13 @@
     if (toDest <= CLOSE) msg = "Almost there. Follow the arrow below.";
     if (rough) setStatus(`Your location is rough (within about ${fmtDist(meAcc)}), so the route may be off. Step outside for a better signal.`, "warn");
     else setStatus(`${fmtDist(toDest)} away in a straight line. ${msg}`);
+  }
+
+  function hideRoute() {
+    clearLines();
+    ["modes", "alts", "detour"].forEach(id => $(id).hidden = true);
+    $("next").classList.remove("on");
+    $("steps").innerHTML = "";
   }
 
   function fitAll() {

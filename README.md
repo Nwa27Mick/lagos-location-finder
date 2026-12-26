@@ -43,6 +43,10 @@ The code itself holds the exact spot (to within about half a metre), so it works
 - **Close range:** within 200 m, a big arrow points straight at the place, because small paths in markets and estates are often missing from the map.
 - **Bad routes:** if the walking route is more than 3 times the straight distance, the app warns that the map is probably missing a shortcut and shows the arrow.
 
+## Search
+
+`search.js` tidies what the host types (drops house numbers, "Lagos", filler words; expands St/Rd/Ave), tries several variations on Photon while typing, and on Search/Enter also tries Nominatim. If the street still isn't found, it offers the area (e.g. "Obadore") so the host can move the pin by hand. Missing street names can only be fixed by adding them to OpenStreetMap (planned for later) or by a paid service such as Google.
+
 ## Free services it uses (no accounts or keys needed)
 
 - Map pictures: OpenStreetMap

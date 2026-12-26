@@ -189,3 +189,4 @@ details#awayBox summary{font-weight:800;font-size:17px;cursor:pointer;min-height
 .spin{width:16px;height:16px;flex:none;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#f7c600;animation:spin .8s linear infinite}
 #locating.slow .spin{border-color:rgba(0,0,0,.2);border-top-color:#111}
 @keyframes spin{to{transform:rotate(360deg)}}
+#sugs p.note{background:#fff3c4;color:#111;margin:0}

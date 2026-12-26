@@ -117,6 +117,7 @@
 <script src="vendor/qrcode.js"></script>
 <script src="code.js"></script>
 <script src="maplayers.js"></script>
+<script src="search.js"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -239,43 +240,43 @@
     }, 900);
   }
 
-  // ---------- search with suggestions as you type (free Photon service, Lagos only) ----------
-  let sugTimer = null, sugList = [];
+  // ---------- search with suggestions as you type (see search.js) ----------
+  let sugTimer = null, sugList = [], searchId = 0;
   $("q").addEventListener("input", () => {
     clearTimeout(sugTimer);
     const q = $("q").value.trim();
     if (q.length < 3) { $("sugs").hidden = true; return; }
-    sugTimer = setTimeout(() => suggest(q), 450);
+    sugTimer = setTimeout(() => runSearch(q, false), 450);
   });
-  async function suggest(q) {
-    try {
-      const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=6.52&lon=3.38&limit=7&lang=en&bbox=2.65,6.30,4.40,6.80`;
-      const data = await (await fetch(url)).json();
-      if ($("q").value.trim() !== q) return;
-      sugList = (data.features || []).map(f => {
-        const p = f.properties, [lng, lat] = f.geometry.coordinates;
-        const main = p.name || [p.housenumber, p.street].filter(Boolean).join(" ") || p.district || p.city;
-        const sub = [p.name && p.street ? [p.housenumber, p.street].filter(Boolean).join(" ") : null, p.district || p.locality, p.city].filter(Boolean).filter(x => x !== main).join(", ");
-        return { lat, lng, main, sub };
-      }).filter(s => s.main && PlaceCode.inLagos(s.lat, s.lng));
-      showSugs(q);
-    } catch { sugList = []; showSugs(q, true); }
-  }
-  function showSugs(q, failed) {
+  async function runSearch(q, full) {
+    const id = ++searchId;
+    if (full) { $("sugs").hidden = false; $("sugs").innerHTML = '<p class="small">Searching harder…</p>'; }
+    let res;
+    try { res = await LagosSearch.find(q, full); } catch { res = { list: [], failed: true }; }
+    if (id !== searchId) return; // a newer search has started
+    sugList = res.list;
     $("sugs").hidden = false;
+    const head = res.areaOnly
+      ? `<p class="small note">We couldn't find that street on the free map. Here's the area instead: pick it, then move the map onto the building.</p>` : "";
     $("sugs").innerHTML = sugList.length
-      ? sugList.map((s, i) => `<button type="button" role="option" data-i="${i}"><b>${esc(s.main)}</b><span>${esc(s.sub)}</span></button>`).join("")
-      : `<p class="small">${failed ? "Search isn't working right now." : `Nothing found for "${esc(q)}".`} Try the street name and area, e.g. "Adeola Odeku, Victoria Island", then move the map onto the building.</p>`;
+      ? head + sugList.map((s, i) => `<button type="button" role="option" data-i="${i}"><b>${esc(s.main)}</b><span>${esc(s.sub)}</span></button>`).join("")
+      : res.failed ? '<p class="small">Search isn\'t working right now. Move the map to the place instead.</p>'
+      : !full ? `<p class="small">No quick match. Press <b>Search</b> on your keyboard to look harder.</p>`
+      : `<p class="small">Nothing found for "${esc(q)}". The free map may not have this street's name yet. Search the area (e.g. "Obadore") or a landmark nearby, then move the map onto the building.</p>`;
   }
   $("sugs").addEventListener("click", e => {
     const b = e.target.closest("button[data-i]"); if (!b) return;
     const s = sugList[+b.dataset.i];
     $("q").value = s.main; $("sugs").hidden = true;
     userMoved = true;
-    map.setView([s.lat, s.lng], 18);
+    map.setView([s.lat, s.lng], s.kind === "street" || s.kind === "house" ? 18 : 16);
     $("useMsg").textContent = "Now move the map so the pin sits exactly on the building or gate.";
   });
-  $("searchForm").addEventListener("submit", e => { e.preventDefault(); const b = $("sugs").querySelector("button[data-i]"); if (b) b.click(); else if ($("q").value.trim().length >= 3) suggest($("q").value.trim()); });
+  $("searchForm").addEventListener("submit", e => {
+    e.preventDefault(); clearTimeout(sugTimer);
+    const q = $("q").value.trim();
+    if (q.length >= 3) runSearch(q, true);
+  });
   document.addEventListener("click", e => { if (!e.target.closest(".hsearch")) $("sugs").hidden = true; });
 
   // ---------- paste coordinates or a maps link ----------

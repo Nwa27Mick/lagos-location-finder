@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Approve businesses · Location Finder Lagos</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="hostpage">
+<header><h1>Approve businesses</h1><a href="./">Site</a></header>
+<main class="hsheet biz">
+  <form id="login"><label for="pw">Approval password</label><input id="pw" type="password" autocomplete="current-password" required>
+    <button class="go wide" type="submit">Open</button></form>
+  <p id="msg" role="alert"></p>
+  <div id="list"></div>
+</main>
+<script src="profile.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id), { esc, call } = Profile, KEY = "lf-approve";
+  const STATE = { pending: "Waiting for you", live: "Live", rejected: "Not approved", hidden: "Taken down" };
+  let pw = sessionStorage.getItem(KEY), shops = [];
+  const auth = () => ({ authorization: `Bearer ${pw}` });
+
+  async function load() {
+    $("msg").textContent = "";
+    try { ({ shops } = await call("/api/admin", { headers: auth() })); }
+    catch (e) { if (e.status === 401) { sessionStorage.removeItem(KEY); $("login").hidden = false; } $("msg").textContent = e.message; return; }
+    sessionStorage.setItem(KEY, pw);
+    $("login").hidden = true;
+    const wait = shops.filter(s => s.state === "pending").length;
+    $("list").innerHTML = `<p><b>${wait} waiting</b> · ${shops.filter(s => s.live).length} live</p>` + shops.map((s, i) => `<details class="shopcard" data-i="${i}" ${s.state === "pending" ? "open" : ""}>
+      <summary><b>${esc(s.draft.name)}</b> <span>${STATE[s.state] || esc(s.state)}${s.live && s.state !== "live" ? " · earlier version is live" : ""}${s.reports.length ? ` · ${s.reports.length} report${s.reports.length > 1 ? "s" : ""}` : ""}</span></summary>
+      <p class="small">Code ${esc(s.code.slice(0, 4))}-${esc(s.code.slice(4))} · <a href="./?c=${esc(s.code)}&go=1" target="_blank" rel="noopener">See the place on the map</a> · Opened ${s.opens} times · Directions ${s.directions} times</p>
+      ${s.reports.length ? `<div class="warnbox"><b>Reports</b><ul>${s.reports.map(r => `<li>${esc(r.reason)} <span class="small">${new Date(r.at).toLocaleDateString("en-NG")}</span></li>`).join("")}</ul><button type="button" class="ghost" data-act="clear">Clear reports</button></div>` : ""}
+      <div class="preview"></div>
+      <div class="row">
+        ${s.state !== "live" ? '<button type="button" class="go" data-act="approve">Approve</button>' : ""}
+        ${s.state === "pending" ? '<button type="button" class="ghost" data-act="reject">Don\'t approve</button>' : ""}
+        ${s.live ? '<button type="button" class="ghost" data-act="hide">Take down</button>' : ""}
+        <button type="button" class="ghost" data-act="newlink">New edit link</button>
+      </div><p class="small" role="status"></p></details>`).join("");
+    document.querySelectorAll(".shopcard").forEach(d => { if (d.open) preview(d); d.addEventListener("toggle", () => d.open && preview(d)); });
+  }
+  // Files waiting for approval are private, so they are fetched with the password.
+  async function preview(card) {
+    const s = shops[+card.dataset.i], box = card.querySelector(".preview");
+    if (box.innerHTML) return;
+    box.innerHTML = Profile.html({ id: s.id, ...s.draft }, f => `#${f}`);
+    const get = async f => { const r = await fetch(`/media/${s.id}/${f}`, { headers: auth() }); return r.ok ? URL.createObjectURL(await r.blob()) : ""; };
+    box.querySelectorAll("img").forEach(async i => { i.src = await get(i.getAttribute("src").slice(1)); });
+    const b = box.querySelector("[data-video]");
+    if (b) b.onclick = async () => { b.disabled = true; const v = document.createElement("video"); v.controls = v.playsInline = true; v.src = await get(s.draft.video.file); b.replaceWith(v); };
+  }
+  $("list").addEventListener("click", async e => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const card = b.closest(".shopcard"), s = shops[+card.dataset.i], out = card.querySelector(":scope > [role=status]");
+    b.disabled = true;
+    try {
+      const r = await call(`/api/admin/${s.id}/${b.dataset.act}`, { method: "POST", headers: auth(), body: { version: s.version } });
+      if (b.dataset.act === "newlink") {
+        out.innerHTML = `The old link has stopped working. Send this one to the host only: <br><b class="wrap">${esc(new URL(`business.html#${r.id}.${r.key}`, location.href).href)}</b>`;
+      } else await load();
+    } catch (err) { out.textContent = err.message; }
+    b.disabled = false;
+  });
+  $("login").addEventListener("submit", e => { e.preventDefault(); pw = $("pw").value; $("pw").value = ""; load(); });
+  if (pw) load();
+}
+</script>
+</body>
+</html>

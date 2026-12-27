@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Your business · Location Finder Lagos</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="hostpage">
+<header>
+  <svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 2C10.4 2 5 7.2 5 13.6 5 22.4 17 32 17 32s12-9.6 12-18.4C29 7.2 23.6 2 17 2z" fill="#111"/><circle cx="17" cy="13.5" r="5" fill="#f7c600"/></svg>
+  <h1>Your business</h1>
+  <a href="create.html">Place codes</a>
+</header>
+<main class="hsheet biz">
+  <p id="top" class="gps" role="status">Loading…</p>
+  <form id="form" hidden>
+    <label for="name">Business name</label>
+    <input id="name" maxlength="60" required placeholder="e.g. Mama Tola Fabrics">
+    <label for="sells">What you sell</label>
+    <textarea id="sells" rows="3" maxlength="400" placeholder="e.g. Ankara, lace and aso-oke. We also sew."></textarea>
+    <label for="addr">Address customers will see</label>
+    <input id="addr" maxlength="100" placeholder="e.g. 12 Allen Avenue, Ikeja">
+    <label for="note">Extra directions at the spot (optional)</label>
+    <input id="note" maxlength="100" placeholder="e.g. Blue gate, 2nd floor">
+
+    <h2 class="h">Photos</h2>
+    <p class="small">Up to 6. Your phone makes them smaller before sending, to save your data.</p>
+    <div id="photos" class="thumbs"></div>
+    <label class="pick" id="photoPick">+ Add photos<input id="photoIn" type="file" accept="image/*" multiple></label>
+
+    <h2 class="h">Video</h2>
+    <p class="small">One video, up to 60 seconds and 25 MB. If yours is too big, send it to yourself on WhatsApp and use that copy, which is smaller.</p>
+    <div id="video"></div>
+    <label class="pick" id="videoPick">+ Add a video<input id="videoIn" type="file" accept="video/*"></label>
+
+    <h2 class="h">Price list</h2>
+    <p class="small">Prices are in naira. Leave the price empty to show "Ask for price".</p>
+    <div id="items"></div>
+    <button type="button" class="ghost" id="addItem">+ Add another item</button>
+
+    <h2 class="h">Opening hours</h2>
+    <p class="small">Tick the days you open.</p>
+    <div id="hours"></div>
+    <button type="button" class="ghost" id="sameHours">Use the first open day's times for all open days</button>
+
+    <p id="msg" role="alert"></p>
+    <button class="go wide" id="save" type="submit">Send for approval</button>
+  </form>
+
+  <section id="linkBox" class="okbox" hidden>
+    <h2 class="h">Keep your private edit link</h2>
+    <p>Use it to change your prices, hours or photos later. Anyone with this link can change your page, so don't share it with customers.</p>
+    <button type="button" class="go" id="copyEdit">Copy my edit link</button>
+    <a class="btn sv" id="waEdit" target="_blank" rel="noopener">Save it in my WhatsApp</a>
+  </section>
+</main>
+<script src="profile.js"></script>
+<script src="business.js"></script>
+</body>
+</html>

@@ -47,7 +47,7 @@ A host can add a business to a place code: photos, one short video, a price list
 ### Setting it up on Cloudflare
 
 1. Turn on R2 storage in the Cloudflare account.
-2. In Workers & Pages, create a Worker from this GitHub repository with the deploy command `npx wrangler deploy`. The database and file store are made on the first deploy.
+2. In Workers & Pages, create a Worker from this GitHub repository with the deploy command `npx wrangler deploy`. The file store is made on the first deploy. The database already exists; its ID is in `wrangler.jsonc`.
 3. In the Worker's settings, add a secret called `ADMIN_KEY`: a password of at least 16 characters. Never put it in this repository.
 
 To try it on a computer: put `ADMIN_KEY=...` in a file called `.dev.vars` and run `npx wrangler dev`.

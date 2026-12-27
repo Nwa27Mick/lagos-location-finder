@@ -116,7 +116,65 @@
     return null;
   }
 
+  // ---------- the business's own page, shown before the directions ----------
+  // Places without a business, or a slow connection, go straight to the directions.
+  let asking = 0;
+  async function openShop(p, push) {
+    const turn = ++asking;
+    if (push) history.pushState(null, "", p.code ? `?c=${encodeURIComponent(p.code)}` : location.search);
+    if (!Profile.ON || !p.code || new URLSearchParams(location.search).has("go")) return openPlace(p, false);
+    stopWatching();
+    $("nav").classList.remove("on");
+    $("start").hidden = true;
+    $("shop").hidden = false;
+    $("shop").innerHTML = '<p class="shopwait" role="status">Opening the place…</p>';
+    const shops = await Profile.at(p.code);
+    if (turn !== asking) return; // they went back or typed another code meanwhile
+    if (!shops.length) return openPlace(p, false);
+    if (shops.length === 1) showShop(p, shops[0]); else chooseShop(p, shops);
+  }
+  function chooseShop(p, shops) {
+    $("shop").innerHTML = `<div class="shopbox"><h2>Which business are you looking for?</h2><p>These are at the same place.</p>
+      <div class="picks">${shops.map((s, i) => `<button type="button" class="ghost" data-i="${i}"><b>${esc(s.name)}</b><span>${esc(s.sells)}</span></button>`).join("")}</div>
+      <button type="button" class="go wide" data-go>Get directions</button></div>`;
+    $("shop").onclick = e => {
+      const b = e.target.closest("[data-i]");
+      if (b) return showShop(p, shops[+b.dataset.i]);
+      if (e.target.closest("[data-go]")) goThere(p);
+    };
+  }
+  function showShop(p, s) {
+    Profile.count(s.id, "opens");
+    $("shop").innerHTML = `<div class="shopbox">${Profile.html(s)}
+      <details class="report"><summary>Report this business</summary>
+        <form><label for="why">What is wrong?</label><input id="why" maxlength="300" placeholder="e.g. This is not their shop" required>
+        <button class="ghost" type="submit">Send report</button><p class="small" role="status"></p></form></details></div>
+      <div class="shopgo"><button type="button" class="go wide" data-go>Get directions</button></div>`;
+    $("shop").scrollTop = 0;
+    Profile.wire($("shop"), s);
+    $("shop").onclick = e => {
+      if (!e.target.closest("[data-go]")) return;
+      Profile.count(s.id, "directions");
+      const place = { ...p, name: s.name, note: s.note || p.note || "", area: s.addr ? `${s.addr} · Code ${p.code}` : p.area };
+      if (s.gate) place.building = PlaceCode.decodeOffset(p, s.gate);
+      goThere(place);
+    };
+    $("shop").querySelector("form").onsubmit = async e => {
+      e.preventDefault();
+      const out = e.target.querySelector("[role=status]");
+      try { await Profile.call(`/api/shops/${s.id}/report`, { method: "POST", body: { reason: $("why").value } }); out.textContent = "Thank you. We'll look into it."; }
+      catch (err) { out.textContent = err.message; }
+    };
+  }
+  function goThere(p) { // "go" keeps the directions open if the page is reloaded
+    const q = new URLSearchParams(location.search); q.set("go", "1");
+    history.pushState(null, "", `?${q}`);
+    openPlace(p, false);
+  }
+
   function showStart(msg) {
+    asking++;
+    $("shop").hidden = true; $("shop").innerHTML = "";
     stopWatching();
     $("nav").classList.remove("on");
     $("start").hidden = false;
@@ -125,6 +183,8 @@
   }
 
   function openPlace(p, push) {
+    asking++;
+    $("shop").hidden = true; $("shop").innerHTML = "";
     dest = p; routes = {}; alts = {}; near = false; stepIdx = 0; arrived = false; manualStart = false; follow = true; firstFixAt = 0; me = null;
     if (push) history.pushState(null, "", p.code ? `?c=${encodeURIComponent(p.code)}` : location.search);
     $("start").hidden = true;
@@ -494,7 +554,7 @@
     if (!v.trim()) return $("codeMsg").textContent = "Please type a place code.";
     const p = findCode(v);
     if (p.error) return $("codeMsg").textContent = codeError(v, p.error);
-    openPlace(p, true);
+    openShop(p, true);
   });
   $("sampleBtns").innerHTML = PLACES.slice(0, 4).map(p => `<button type="button" data-c="${esc(p.code)}">${esc(p.name)}</button>`).join("");
   $("sampleBtns").addEventListener("click", e => { const c = e.target.dataset.c; if (c) openPlace(findCode(c), true); });
@@ -521,7 +581,7 @@
     const d = destFromUrl();
     if (!d) return showStart();
     if (d.missing) return showStart(d.missing);
-    openPlace(d, false);
+    openShop(d, false);
   }
   addEventListener("popstate", boot);
   boot();

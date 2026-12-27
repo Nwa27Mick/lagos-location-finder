@@ -1,0 +1,16 @@
+{
+  // Settings for running the site on Cloudflare, with storage for business profiles.
+  // The database and file store are created by Cloudflare on the first deploy.
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "location-finder",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./" }, // the site's own pages; .assetsignore lists what is left out
+  "d1_databases": [{ "binding": "DB", "database_name": "location-finder" }],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "location-finder-files" }],
+  "ratelimits": [
+    { "name": "SLOW", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "UPLOADS", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } }
+  ]
+  // The approval password is a secret named ADMIN_KEY, set in the Cloudflare dashboard. Never write it here.
+}

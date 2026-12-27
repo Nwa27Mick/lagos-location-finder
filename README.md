@@ -10,6 +10,10 @@ A small website that gives first-time visitors walking directions in Lagos.
 | `create.html` | The page hosts and shop owners use to pin their spot and get a code, link and QR code. |
 | `code.js` | Turns a spot into an 8-character place code and back. |
 | `places.js` | The list of places and their short codes. Edit this to add places. |
+| `business.html`, `business.js` | The host's form for a business profile: photos, video, price list, opening hours. |
+| `approve.html` | Where the site owner approves businesses. Needs the approval password. |
+| `profile.js` | What the business pages share, including how a profile looks to customers. |
+| `worker/index.js`, `wrangler.jsonc`, `.assetsignore` | The storage part, which runs on Cloudflare. |
 | `app.js`, `style.css`, `vendor/` | The workings. No need to touch these. |
 
 ## How a visitor uses it
@@ -29,7 +33,24 @@ A small website that gives first-time visitors walking directions in Lagos.
 5. Optionally mark the entrance, and add a name, address and extra directions.
 6. An 8-character code like `9GY6-TCY9` appears, with a link, a QR code and a WhatsApp button.
 
-The code itself holds the exact spot (to within about half a metre), so it works on any phone with no database and no sign-up. It only works inside Lagos State. A typed code gives the spot only; the link and QR code also carry the name and directions.
+The code itself holds the exact spot (to within about half a metre), so directions work on any phone with no database and no sign-up. It only works inside Lagos State. A typed code gives the spot only; the link and QR code also carry the name and directions.
+
+## Business profiles
+
+A host can add a business to a place code: photos, one short video, a price list and opening hours. Customers see it before the directions, whether they scan, open the link or type the code. If there is no approved business, or the storage can't be reached, the directions open as before.
+
+- **Adding one:** after making a code, press "Add my business". The host gets a private edit link; anyone with it can change the profile.
+- **Approval:** new businesses, and changes to the name, description, address, photos or video, wait for approval at `/approve`. Prices, item names and hours of an approved business change straight away.
+- **Limits:** 6 photos, 1 video (60 seconds, 25 MB), 100 price list items.
+- **Where it works:** only on the Cloudflare address. On the old `github.io` address the feature is switched off.
+
+### Setting it up on Cloudflare
+
+1. Turn on R2 storage in the Cloudflare account.
+2. In Workers & Pages, create a Worker from this GitHub repository with the deploy command `npx wrangler deploy`. The database and file store are made on the first deploy.
+3. In the Worker's settings, add a secret called `ADMIN_KEY`: a password of at least 16 characters. Never put it in this repository.
+
+To try it on a computer: put `ADMIN_KEY=...` in a file called `.dev.vars` and run `npx wrangler dev`.
 
 ## How it avoids wrong pins and long detours
 

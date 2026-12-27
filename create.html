@@ -132,6 +132,7 @@
 <script src="code.js"></script>
 <script src="maplayers.js"></script>
 <script src="search.js"></script>
+<script src="profile.js"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -535,6 +536,8 @@
         </div>
         <label for="msgBox">Message to send</label>
         <textarea id="msgBox" rows="5" readonly>${esc(msg)}</textarea>
+        ${Profile.ON && !helper ? `<div class="okbox"><p><b>Is this a business?</b> Show customers your photos, video, prices and opening hours before they set off.</p>
+          <a class="btn sv" href="business.html${esc(link.slice(link.indexOf("?")))}">Add my business</a></div>` : ""}
         <p class="small">Sending the link or QR code shows guests the name, address and entrance too. A typed code only gives the spot.</p>
       </div>
     </div>`;
@@ -546,7 +549,7 @@
     const old = btn.textContent; btn.textContent = "Copied"; setTimeout(() => btn.textContent = old, 1500);
   }
   $("result").addEventListener("click", e => {
-    const b = e.target.closest("[data-act],a.wa"); if (!b || !cur) return;
+    const b = e.target.closest("[data-act],a.wa,a.sv"); if (!b || !cur) return;
     saveRecent();
     const act = b.dataset.act;
     if (act === "msg") copy(cur.msg, b);

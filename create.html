@@ -95,6 +95,20 @@
         <p class="small" id="gateMsg"></p>
       </div>
 
+      <div id="checks">
+        <h2 class="h">Check your pin</h2>
+        <p class="small">Before you share, make sure the pin is on your place. Look at all four checks.</p>
+        <div class="chk" id="chk1"><b>1. Are you at the place?</b><p id="c1"></p></div>
+        <div class="chk"><b>2. Places near the pin</b><p class="small">Do you recognise these around your place?</p><ul id="c2"><li class="small">Looking for named places nearby…</li></ul></div>
+        <div class="chk"><b>3. See what your guest will see</b>
+          <p class="small">Shows a guest's walking route from the nearest main road. Check that it ends at your gate.</p>
+          <button class="ghost" type="button" id="previewBtn">Show the guest's route</button>
+          <p class="small" id="c3"></p></div>
+        <div class="chk"><b>4. Street and photo</b><p class="small">Check the street name shown above, look at the pin on the satellite photo, or tap "See the street".</p></div>
+        <button class="go wide" type="button" id="okBtn">Yes, this is my place</button>
+      </div>
+      <p id="checkedLine" class="okbox" hidden>Pin checked. <button class="ghost" type="button" id="recheckBtn">Check again</button></p>
+
       <label for="pName">Name guests will see</label>
       <input id="pName" placeholder="e.g. Ada's 30th birthday" maxlength="60">
       <label for="pAddr">Address guests will see</label>
@@ -183,6 +197,7 @@
         if (meAcc <= 300 && map.getZoom() >= 17) map.panTo(me); else map.setView(me, meAcc > 300 ? 15 : 19);
       }
       else showDist();
+      if (mode === "done") check1();
     }, err => {
       if (err.code === 1) { stopGps(); $("gpsLine").textContent = "Location is off for this site, so we can't find you. Search above or move the map to the place."; }
     }, { enableHighAccuracy: true, maximumAge: 0, timeout: 60000 });
@@ -316,7 +331,8 @@
     const c = centreOk("useMsg"); if (!c) return;
     spot = c;
     if (spotMarker) spotMarker.setLatLng(c); else spotMarker = L.marker(c, { icon: pinIcon, interactive: false }).addTo(map);
-    stopGps();
+    pinFromGps = !!me && !userMoved && dist(me, c) < 5; // pin came straight from the phone's own location
+    resetChecks();
     if (!$("pAddr").dataset.edited) $("pAddr").value = street && streetFor && dist(streetFor, c) < 15 ? street : "";
     if (!$("pAddr").value) addrFor(c);
     showStep("done");
@@ -329,7 +345,7 @@
     } catch {}
   }
   $("pAddr").addEventListener("input", () => { $("pAddr").dataset.edited = "1"; });
-  $("changeBtn").addEventListener("click", () => { showStep("spot"); map.setView(spot, 19); });
+  $("changeBtn").addEventListener("click", () => { clearPreview(); startGps(); showStep("spot"); map.setView(spot, 19); });
 
   // ---------- entrance ----------
   $("gateBtn").addEventListener("click", () => { showStep("gate"); map.setView(gate || spot, 19); });
@@ -339,9 +355,116 @@
     if (PlaceCode.encodeOffset(c, spot) === null) { $("gateErr").textContent = "That's too far from the place (over 250 m). Use the entrance closest to it."; return; }
     gate = c;
     if (gateMarker) gateMarker.setLatLng(c); else gateMarker = L.marker(c, { icon: gateIcon, interactive: false, zIndexOffset: 500 }).addTo(map);
+    clearPreview(); checked = false; showChecked();
     showStep("done"); update();
   });
-  $("noGateBtn").addEventListener("click", () => { gate = null; if (gateMarker) { gateMarker.remove(); gateMarker = null; } update(); });
+  $("noGateBtn").addEventListener("click", () => { gate = null; if (gateMarker) { gateMarker.remove(); gateMarker = null; } clearPreview(); checked = false; showChecked(); update(); });
+
+  // ---------- "Check your pin" before sharing ----------
+  let checked = false, pinFromGps = false, preview = null, nearby = null;
+  const compass = b => ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"][Math.round(((b % 360) + 360) % 360 / 45) % 8];
+  const bearing = (a, b) => { const y = Math.sin(rad(b.lng - a.lng)) * Math.cos(rad(b.lat)); const x = Math.cos(rad(a.lat)) * Math.sin(rad(b.lat)) - Math.sin(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.cos(rad(b.lng - a.lng)); return Math.atan2(y, x) * 180 / Math.PI; };
+  function resetChecks() {
+    checked = false; showChecked(); clearPreview();
+    $("c3").textContent = "";
+    check1(); loadNearby();
+  }
+  function showChecked() {
+    $("checks").hidden = checked;
+    $("checkedLine").hidden = !checked;
+  }
+  $("okBtn").addEventListener("click", () => {
+    checked = true; stopGps(); showChecked(); update();
+    $("pName").scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+  $("recheckBtn").addEventListener("click", () => { checked = false; startGps(); showChecked(); check1(); update(); });
+
+  // Check 1: compare the phone's live location with the pin. GPS can be off by tens of
+  // metres, so a match only means "close", never "confirmed".
+  function check1() {
+    if (!spot) return;
+    const el = $("chk1"), p = $("c1");
+    if (!me) { el.className = "chk"; p.textContent = "Your phone's location isn't available, so this check can't run. If you're not at the venue that's fine: use checks 2 to 4."; return; }
+    const d = dist(me, spot), acc = Math.round(meAcc), ok = Math.max(15, meAcc);
+    if (pinFromGps) {
+      el.className = "chk warn";
+      p.textContent = `Your pin came straight from your phone's location (accurate to about ${acc} m), so this check can't prove much on its own. Make sure the pin sits on your roof in the photo, and use checks 2 to 4.`;
+    } else if (d <= ok) {
+      el.className = "chk good";
+      p.textContent = `Your phone is ${fmtDist(d)} from the pin (GPS accurate to about ${acc} m). If you're standing at the place, the pin looks right.`;
+    } else if (d <= ok + 45) {
+      el.className = "chk warn";
+      p.textContent = `Your phone is ${fmtDist(d)} from the pin (GPS accurate to about ${acc} m). That's fine if you're not at the gate. If you are, the pin may be on a neighbouring building.`;
+    } else {
+      el.className = "chk bad";
+      p.textContent = `Your phone is ${fmtDist(d)} from the pin. If you're at the place right now, the pin is on the wrong building: tap "Change spot". If you're somewhere else, ignore this and use checks 2 to 4.`;
+    }
+  }
+
+  // Check 2 (and the start of check 3): named places and main roads near the pin, from the free map
+  async function loadNearby() {
+    const at = spot; nearby = null;
+    $("c2").innerHTML = '<li class="small">Looking for named places nearby…</li>';
+    const q = `[out:json][timeout:15];(nw(around:200,${at.lat},${at.lng})[name];way(around:1000,${at.lat},${at.lng})[highway~"^(trunk|primary|secondary|tertiary)$"][name];);out geom 80;`;
+    try {
+      const res = await fetch("https://overpass-api.de/api/interpreter", { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" } });
+      const els = (await res.json()).elements || [];
+      if (at !== spot) return;
+      // a place's point: a node's own spot, or the corner of a building/road closest to the pin
+      const pt = e => {
+        if (e.lat) return { lat: e.lat, lng: e.lon };
+        let best = null;
+        for (const g of e.geometry || []) { const p = { lat: g.lat, lng: g.lon }; if (!best || dist(at, p) < dist(at, best)) best = p; }
+        return best || {};
+      };
+      const kindOf = t => t.highway ? "street" : t.amenity === "place_of_worship" ? "church/mosque" : (t.amenity || t.shop || t.tourism || t.leisure || t.office || t.building || t.landuse || "").replace(/_/g, " ");
+      const seen = new Set();
+      const list = els.map(e => ({ name: e.tags.name, kind: kindOf(e.tags), major: /^(trunk|primary|secondary|tertiary)$/.test(e.tags.highway || ""), p: pt(e) }))
+        .filter(x => x.p.lat && !seen.has(x.name) && seen.add(x.name))
+        .map(x => ({ ...x, d: dist(at, x.p), dir: compass(bearing(at, x.p)) }))
+        .sort((a, b) => a.d - b.d);
+      nearby = { list, major: els.filter(e => e.tags.highway && /^(trunk|primary|secondary|tertiary)$/.test(e.tags.highway)) };
+      const show = list.filter(x => x.d <= 200).slice(0, 6);
+      $("c2").innerHTML = show.length
+        ? show.map(x => `<li><b>${esc(x.name)}</b>${x.kind ? ` <span class="small">(${esc(x.kind)})</span>` : ""}: ${fmtDist(x.d)} ${x.dir}</li>`).join("")
+        : '<li class="small">The free map has no named places within 200 m of the pin. Use the photo and Street View instead.</li>';
+    } catch {
+      if (at === spot) $("c2").innerHTML = '<li class="small">Couldn\'t load nearby places right now. Use the photo and Street View instead.</li>';
+    }
+  }
+
+  // Check 3: a guest's walking route from the nearest main road to the entrance (or pin)
+  function clearPreview() { if (preview) { preview.remove(); preview = null; } }
+  $("previewBtn").addEventListener("click", async () => {
+    const to = gate || spot;
+    clearPreview();
+    $("c3").textContent = "Finding a route…";
+    // start from the closest point on the nearest main road; if none is mapped, 300 m away to the south
+    let from = null, road = "";
+    for (const w of (nearby?.major || [])) {
+      for (const g of (w.geometry || [])) { const p = { lat: g.lat, lng: g.lon }; const d = dist(to, p); if (d > 60 && (!from || d < dist(to, from))) { from = p; road = w.tags.name; } }
+    }
+    if (!from) { from = { lat: to.lat - 0.0027, lng: to.lng }; road = "300 m south"; }
+    try {
+      const url = `https://routing.openstreetmap.de/routed-foot/route/v1/foot/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`;
+      const data = await (await fetch(url)).json();
+      const r = data.routes && data.routes[0]; if (!r) throw 0;
+      const pts = r.geometry.coordinates.map(c => [c[1], c[0]]);
+      const end = pts[pts.length - 1];
+      preview = L.layerGroup([
+        L.polyline(pts, { color: "#111", weight: 7, opacity: .55, interactive: false }),
+        L.polyline(pts, { color: "#f7c600", weight: 4, opacity: .9, interactive: false }),
+        L.circleMarker(pts[0], { radius: 7, color: "#fff", weight: 2, fillColor: "#0a5cff", fillOpacity: 1 }).bindTooltip("Guest starts here", { permanent: true, direction: "left" })
+      ]).addTo(map);
+      const gap = dist({ lat: end[0], lng: end[1] }, to);
+      if (gap > 10) preview.addLayer(L.polyline([end, [to.lat, to.lng]], { color: "#d7261e", weight: 3, dashArray: "4 7" }));
+      map.fitBounds(L.latLngBounds(pts).extend(to).pad(.2));
+      $("map").scrollIntoView({ behavior: "smooth", block: "center" });
+      $("c3").textContent = `Route from ${road} (${fmtDist(r.distance)}). ` + (gap > 25
+        ? `The route ends ${fmtDist(gap)} from your ${gate ? "entrance" : "pin"} (red dotted line), because the map has no path closer. If that isn't how guests come in, mark your entrance on the road guests use.`
+        : `It ends at your ${gate ? "entrance" : "pin"}. Check this is the way guests should come in.`);
+    } catch { $("c3").textContent = "Couldn't load a route right now. Try again in a moment."; }
+  });
 
   function showStep(m) {
     mode = m;
@@ -365,6 +488,16 @@
   let cur = null;
   function update() {
     if (!spot) return;
+    if (!checked) {
+      $("spotText").innerHTML = `Pin is on <b>${esc($("pAddr").value.trim() || street || "this spot")}</b>` + (gate ? " · entrance marked (green IN)" : "");
+      $("svLink").href = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${spot.lat.toFixed(6)},${spot.lng.toFixed(6)}`;
+      $("gateBtn").textContent = gate ? "Move the entrance" : "Mark the entrance";
+      $("noGateBtn").hidden = !gate;
+      $("gateMsg").textContent = gate ? "Guests will be guided to the entrance." : "";
+      cur = null;
+      $("result").innerHTML = '<p class="small">Finish "Check your pin" above and press "Yes, this is my place". Your code appears here.</p>';
+      return;
+    }
     const ll = gate || spot; // guests are guided to the entrance if there is one
     const code = PlaceCode.encode(ll.lat, ll.lng);
     if (!code) return;

@@ -25,8 +25,9 @@ A small website that gives first-time visitors walking directions in Lagos.
 1. Open `create.html` on a phone. It finds you straight away (blue dot) and puts the pin on you. A bubble above the pin shows the street, e.g. "You are currently on Olaiya Crescent, Ikeja, Lagos".
 2. Move the map so the pin sits on the gate or building, then press "Use this spot".
 3. Not at the venue? Search the event centre or street (suggestions appear as you type), paste a location, or use "Ask someone who is there" to send a link to someone at the venue, who makes the code and sends it back.
-4. Optionally mark the entrance, and add a name, address and extra directions.
-5. An 8-character code like `9GY6-TCY9` appears, with a link, a QR code and a WhatsApp button.
+4. "Check your pin": the page compares your phone's location with the pin (when you're at the venue), lists named places near the pin, can show a guest's route from the nearest main road, and points to the street name and Street View. The code only appears after "Yes, this is my place".
+5. Optionally mark the entrance, and add a name, address and extra directions.
+6. An 8-character code like `9GY6-TCY9` appears, with a link, a QR code and a WhatsApp button.
 
 The code itself holds the exact spot (to within about half a metre), so it works on any phone with no database and no sign-up. It only works inside Lagos State. A typed code gives the spot only; the link and QR code also carry the name and directions.
 
@@ -51,6 +52,7 @@ The code itself holds the exact spot (to within about half a metre), so it works
 
 - Map pictures: OpenStreetMap
 - Satellite view: Esri World Imagery (free to show with its credit line; if the site becomes a big business, Esri may ask for a free developer account)
+- Nearby places for the pin check: Overpass API (OpenStreetMap data)
 - Walking routes: the free OSRM server run by FOSSGIS (routing.openstreetmap.de). It's meant for light use, so if the site gets very popular we should move to our own or a paid route service.
 
 ## Putting it online

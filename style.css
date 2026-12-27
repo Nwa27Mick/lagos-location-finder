@@ -190,3 +190,13 @@ details#awayBox summary{font-weight:800;font-size:17px;cursor:pointer;min-height
 #locating.slow .spin{border-color:rgba(0,0,0,.2);border-top-color:#111}
 @keyframes spin{to{transform:rotate(360deg)}}
 #sugs p.note{background:#fff3c4;color:#111;margin:0}
+#checks{border:2px solid var(--ink);border-radius:14px;padding:12px 14px;margin:14px 0}
+#checks>.h{margin-top:0}
+.chk{border-left:5px solid var(--line);padding:6px 0 6px 12px;margin:12px 0}
+.chk p{margin:4px 0}
+.chk.good{border-color:#008751}.chk.good p:not(.small){color:light-dark(#006b40,#6fdba8);font-weight:700}
+.chk.warn{border-color:#f7c600}
+.chk.bad{border-color:#d7261e}.chk.bad p:not(.small){color:light-dark(#b01c15,#ff8c86);font-weight:700}
+#c2{margin:6px 0;padding-left:18px}#c2 li{margin:3px 0}
+#checkedLine{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#checkedLine[hidden]{display:none}

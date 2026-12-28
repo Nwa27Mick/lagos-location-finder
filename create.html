@@ -45,6 +45,7 @@
     <!-- step 1: choose the spot -->
     <section id="s1">
       <p id="helperIntro" class="okbox" hidden></p>
+      <p id="bizIntro" class="okbox" hidden><b>Step 1 of 2: pin your shop.</b> Put the pin on your gate or door, so customers are led to the right place. Your photos, prices and hours come next.</p>
       <p id="gpsLine" class="gps">Finding you… If your phone asks, tap Allow.</p>
       <h2 class="h">Move the map so the pin is on the gate or building</h2>
       <button class="go wide" id="useBtn" type="button">Use this spot</button>
@@ -148,6 +149,13 @@
   // "Ask someone at the venue" links open this page in helper mode
   const Q = new URLSearchParams(location.search);
   const helper = Q.has("ask");
+  // "Add my business" on the home page: pin the shop here, then go straight to the business form
+  const biz = Q.has("business") && !helper && Profile.ON;
+  if (biz) {
+    $("title").textContent = "Add my business";
+    $("bizIntro").hidden = false;
+    $("okBtn").textContent = "Yes, this is my shop. Next";
+  }
   if (helper) {
     const who = Q.get("ask"), place = Q.get("n") || "";
     $("title").textContent = "Share a location";
@@ -376,6 +384,7 @@
   }
   $("okBtn").addEventListener("click", () => {
     checked = true; stopGps(); showChecked(); update();
+    if (biz && cur) { location.href = `business.html${cur.link.slice(cur.link.indexOf("?"))}`; return; }
     $("pName").scrollIntoView({ behavior: "smooth", block: "center" });
   });
   $("recheckBtn").addEventListener("click", () => { checked = false; startGps(); showChecked(); check1(); update(); });

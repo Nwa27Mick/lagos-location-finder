@@ -265,3 +265,9 @@ details#awayBox summary{font-weight:800;font-size:17px;cursor:pointer;min-height
 .shopcard summary{min-height:48px;display:flex;align-items:center;gap:10px;cursor:pointer;flex-wrap:wrap}
 .shopcard .row{margin-bottom:12px}
 .wrap{overflow-wrap:anywhere}
+.hosts{margin-top:26px;padding:18px 16px;border-radius:14px;background:#111;color:#fff}
+#start .hosts h2{font-size:24px;margin:0 0 6px}
+#start .hosts p{font-size:16px;margin:0 0 14px}
+.hosts .cta{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:10px;background:var(--yellow);color:#111;font-weight:800;font-size:18px;text-decoration:none}
+#start .host{margin-top:14px}
+#shareBox .card{max-width:260px;margin:12px 0}

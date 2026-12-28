@@ -577,6 +577,8 @@
     follow = false; map.setView([loc[1], loc[0]], 18);
   });
 
+  $("hosts").hidden = !Profile.ON;
+
   function boot() {
     const d = destFromUrl();
     if (!d) return showStart();

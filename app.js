@@ -128,8 +128,10 @@
     $("start").hidden = true;
     $("shop").hidden = false;
     $("shop").innerHTML = '<p class="shopwait" role="status">Opening the place…</p>';
-    const shops = await Profile.at(p.code);
+    let shops = await Profile.at(p.code);
     if (turn !== asking) return; // they went back or typed another code meanwhile
+    const from = new URLSearchParams(location.search).get("s"); // opened from this shop's signboard
+    if (shops.some(s => s.id === from)) shops = shops.filter(s => s.id === from);
     if (!shops.length) return openPlace(p, false);
     if (shops.length === 1) showShop(p, shops[0]); else chooseShop(p, shops);
   }
@@ -577,6 +579,7 @@
     follow = false; map.setView([loc[1], loc[0]], 18);
   });
 
+  $("boardsLink").hidden = !Profile.ON;
   function boot() {
     const d = destFromUrl();
     if (!d) return showStart();

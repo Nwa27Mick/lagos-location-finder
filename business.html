@@ -46,6 +46,19 @@
     <div id="hours"></div>
     <button type="button" class="ghost" id="sameHours">Use the first open day's times for all open days</button>
 
+    <h2 class="h">Signboard on the public map</h2>
+    <p class="small">Like a billboard for your shop. People looking at the map can find you without your code or link.</p>
+    <label class="tick"><input type="checkbox" id="boardOn"> Put up my signboard</label>
+    <div id="boardBox" hidden>
+      <p class="warnbox">Anyone will be able to see your business name, photos, video, prices and exactly where you are. If you sell from home, that means your home. You can take the signboard down here at any time.</p>
+      <label for="cat">What kind of business is it?</label>
+      <select id="cat"><option value="">Choose one</option></select>
+      <label for="line">What do you want to advertise? (optional)</label>
+      <input id="line" maxlength="60" placeholder="e.g. New Ankara just arrived">
+      <p class="small">Your signboard also shows your first photo and the first 3 items on your price list.</p>
+      <div id="signPreview" class="sign" aria-label="How your signboard will look"></div>
+    </div>
+
     <p id="msg" role="alert"></p>
     <button class="go wide" id="save" type="submit">Send for approval</button>
   </form>

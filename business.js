@@ -83,13 +83,13 @@
     const files = [...e.target.files]; e.target.value = ""; $("msg").textContent = "";
     if (files.length > PHOTOS - photos.length) $("msg").textContent = `Only ${PHOTOS} photos fit, so some were left out.`;
     for (const f of files.slice(0, PHOTOS - photos.length)) {
-      try { photos.push(await shrink(f)); drawPhotos(); } catch (err) { $("msg").textContent = err.message; }
+      try { photos.push(await shrink(f)); drawPhotos(); drawSign(); } catch (err) { $("msg").textContent = err.message; }
     }
   });
   $("videoIn").addEventListener("change", async e => {
     const f = e.target.files[0]; e.target.value = ""; if (!f) return;
     $("msg").textContent = "";
-    try { video = await checkVideo(f); drawVideo(); } catch (err) { $("msg").textContent = err.message; }
+    try { video = await checkVideo(f); drawVideo(); drawSign(); } catch (err) { $("msg").textContent = err.message; }
   });
 
   // ---------- price list ----------
@@ -151,11 +151,32 @@
     return out;
   }
 
+  // ---------- signboard ----------
+  $("cat").insertAdjacentHTML("beforeend", Object.entries(Profile.CATEGORIES).map(([k, v]) => `<option value="${k}">${v}</option>`).join(""));
+  function readBoard() {
+    if (!$("boardOn").checked) return null;
+    if (!$("cat").value) throw new Error("Choose what kind of business it is for your signboard.");
+    return { cat: $("cat").value, line: $("line").value };
+  }
+  function drawSign() {
+    const on = $("boardOn").checked;
+    $("boardBox").hidden = !on;
+    if (!on) return;
+    let hours = null;
+    try { hours = readHours(); } catch {} // a time is half typed
+    const list = items.filter(i => i.name.trim()).slice(0, 3).map(i => { try { return { name: i.name, price: price(i.price) }; } catch { return { name: i.name, price: null }; } });
+    $("signPreview").innerHTML = Profile.sign({ name: $("name").value.trim() || "Your business", hours, photos: photos.slice(0, 1).map(p => p.url), video, items: list, board: { cat: $("cat").value, line: $("line").value.trim() } }, url => url);
+    const play = $("signPreview").querySelector("[data-video]");
+    if (play) play.disabled = true; // the video can be played further up
+  }
+  ["input", "change", "click"].forEach(e => $("form").addEventListener(e, drawSign));
+
   // ---------- load and save ----------
   function fill(p) {
     ["name", "sells", "addr", "note"].forEach(f => { $(f).value = p[f] || ""; });
     items = p.items; if (!items.length) items = [{ name: "", price: "", photo: null }];
-    drawPhotos(); drawVideo(); drawItems(); drawHours(p.hours);
+    $("boardOn").checked = !!p.board; $("cat").value = p.board?.cat || ""; $("line").value = p.board?.line || "";
+    drawPhotos(); drawVideo(); drawItems(); drawHours(p.hours); drawSign();
     $("form").hidden = false;
   }
   $("form").addEventListener("submit", async e => {
@@ -167,7 +188,7 @@
     try {
       const list = items.filter(i => i.name.trim()).map(i => ({ ...i, price: price(i.price) }));
       if (items.some(i => !i.name.trim() && (String(i.price ?? "").trim() || i.photo))) throw new Error("One line in the price list has no item name.");
-      const text = { code, gate, name: $("name").value, sells: $("sells").value, addr: $("addr").value, note: $("note").value, hours: readHours() };
+      const text = { code, gate, name: $("name").value, sells: $("sells").value, addr: $("addr").value, note: $("note").value, hours: readHours(), board: readBoard() };
       if (!id) {
         ({ id, key } = await call("/api/shops", { method: "POST", body: { ...text, items: [] } }));
         remember();
@@ -188,7 +209,7 @@
     busy = false; $("save").disabled = false; say(isLive ? "Save changes" : "Send for approval");
   });
   function status(state) {
-    if (state === "live") top("Your page is live. Customers see it when they open your link, scan your QR code or type your code.", "good");
+    if (state === "live") top(`Your page is live. Customers see it when they open your link, scan your QR code or type your code.${$("boardOn").checked ? " Your signboard is on the public map." : ""}`, "good");
     else if (state === "pending") top(isLive ? "Saved. New prices and hours show straight away. Your other changes show once they are approved." : "Sent. Customers will see your page once it is approved. Until then, your code goes straight to directions.", "good");
     else if (state === "rejected") top(isLive ? "Your last changes were not approved, so customers still see the earlier version. Edit them and send again." : "Your page was not approved. Check the details, then send it again.", "rough");
     else if (state === "hidden") top("Your page has been taken down. Check the details, then send it for approval again.", "rough");

@@ -12,6 +12,7 @@ A small website that gives first-time visitors walking directions in Lagos.
 | `places.js` | The list of places and their short codes. Edit this to add places. |
 | `business.html`, `business.js` | The host's form for a business profile: photos, video, price list, opening hours. |
 | `approve.html` | Where the site owner approves businesses. Needs the approval password. |
+| `boards.html`, `boards.js` | The public map of shop signboards. |
 | `profile.js` | What the business pages share, including how a profile looks to customers. |
 | `worker/index.js`, `wrangler.jsonc`, `.assetsignore` | The storage part, which runs on Cloudflare. |
 | `app.js`, `style.css`, `vendor/` | The workings. No need to touch these. |
@@ -44,7 +45,15 @@ A host can add a business to a place code: photos, one short video, a price list
 - **Limits:** 6 photos, 1 video (60 seconds, 25 MB), 100 price list items.
 - **Where it works:** only on the Cloudflare address. On the old `github.io` address the feature is switched off.
 
-### Setting it up on Cloudflare
+## Signboards
+
+`boards.html` is a public map where each business with a signboard is a pin with a small billboard: photo or video, advert line, three products with prices, "Get directions" and "See the shop". Customers can swipe through the signboards, choose a category, or sort by "Near me" (their location stays on their phone).
+
+- **Hosts choose it:** a business is listed only if its host ticks "Put up my signboard" in the form. The form warns that anyone can then see where the business is. Businesses added before this feature are not listed.
+- **Approval:** a new signboard, and changes to its advert line, category or product names, wait at `/approve`. Prices change straight away.
+- **Taking it down:** the host unticks the box and saves, and it goes at once. The site owner can take down only the signboard, or the whole business.
+
+## Setting it up on Cloudflare
 
 1. Turn on R2 storage in the Cloudflare account.
 2. In Workers & Pages, create a Worker from this GitHub repository with the deploy command `npx wrangler deploy`. The file store is made on the first deploy. The database already exists; its ID is in `wrangler.jsonc`.

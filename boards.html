@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shop signboards · Location Finder Lagos</title>
+<meta name="description" content="See what shops in Lagos are selling, on a map, and get directions to them.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;700;800&display=swap">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 2C10.4 2 5 7.2 5 13.6 5 22.4 17 32 17 32s12-9.6 12-18.4C29 7.2 23.6 2 17 2z" fill="#111"/><circle cx="17" cy="13.5" r="5" fill="#f7c600"/></svg>
+    <h1>Shop signboards</h1>
+    <a href="./">I have a code</a>
+  </header>
+  <div class="cats" id="cats" role="group" aria-label="Kind of business" hidden></div>
+  <main class="mapbox boardmap">
+    <div id="map" aria-label="Map of shop signboards"></div>
+    <button type="button" class="nearbtn" id="near" hidden>Near me</button>
+    <p id="note" class="boardnote" role="status">Loading signboards…</p>
+    <div id="signs" class="signs" hidden></div>
+  </main>
+</div>
+<script src="vendor/leaflet.js"></script>
+<script src="code.js"></script>
+<script src="maplayers.js"></script>
+<script src="profile.js"></script>
+<script src="boards.js"></script>
+</body>
+</html>

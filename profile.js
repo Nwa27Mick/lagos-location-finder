@@ -54,6 +54,18 @@ const Profile = (() => {
       ${s.items.length ? `<h3>Price list</h3><ul class="prices">${s.items.map(i => `<li>${i.photo ? `<img src="${esc(src(i.photo))}" alt="" loading="lazy">` : ""}<span>${esc(i.name)}</span><b>${naira(i.price)}</b></li>`).join("")}</ul>` : ""}
       ${o ? `<h3>Opening hours</h3><table class="hours">${[1, 2, 3, 4, 5, 6, 0].map(n => `<tr><th scope="row">${DAYS[n]}</th><td>${s.hours[n] ? `${clock(s.hours[n][0])} to ${clock(s.hours[n][1])}` : "Closed"}</td></tr>`).join("")}</table>` : ""}`;
   }
+  // ---------- signboards ----------
+  const CATEGORIES = { food: "Food and drinks", fashion: "Fashion and fabrics", phones: "Phones and electronics", beauty: "Beauty and hair", home: "Home and furniture", health: "Health", cars: "Cars and repairs", events: "Events", other: "Other" };
+  // The signboard itself, as shown on the map page, in the host's form and on the approval page.
+  function sign(s, src = f => `/media/${s.id}/${f}`) {
+    const o = openNow(s.hours), photo = s.photos[0];
+    return `<div class="signtop${photo ? "" : " plain"}">${photo ? `<img src="${esc(src(photo))}" alt="" loading="lazy">` : ""}
+        ${s.board.line || !photo ? `<p class="signline">${esc(s.board.line || s.name)}</p>` : ""}
+        ${s.video ? `<button type="button" class="signplay" data-video>▶ Video${s.video.size ? ` (${size(s.video.size)})` : ""}</button>` : ""}</div>
+      <div class="signbody"><h3>${esc(s.name)}</h3>
+        <p class="signinfo">${o ? `<span class="openline ${o.open ? "yes" : "no"}">${esc(o.text)}</span>` : esc(CATEGORIES[s.board.cat] || "")}</p>
+        ${s.items.length ? `<ul>${s.items.slice(0, 3).map(i => `<li><span>${esc(i.name)}</span><b>${naira(i.price)}</b></li>`).join("")}</ul>` : ""}</div>`;
+  }
   // The video is only fetched when someone presses play, so it never uses data by surprise.
   function wire(box, s, src = f => `/media/${s.id}/${f}`) {
     const b = box.querySelector("[data-video]");
@@ -64,5 +76,5 @@ const Profile = (() => {
       b.replaceWith(v);
     });
   }
-  return { ON, DAYS, esc, naira, size, call, at, count, openNow, html, wire };
+  return { ON, DAYS, esc, naira, size, call, at, count, openNow, CATEGORIES, html, sign, wire };
 })();

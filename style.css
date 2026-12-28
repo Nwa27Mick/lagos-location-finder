@@ -265,3 +265,49 @@ details#awayBox summary{font-weight:800;font-size:17px;cursor:pointer;min-height
 .shopcard summary{min-height:48px;display:flex;align-items:center;gap:10px;cursor:pointer;flex-wrap:wrap}
 .shopcard .row{margin-bottom:12px}
 .wrap{overflow-wrap:anywhere}
+
+/* Signboards */
+.hsheet .tick{display:flex;align-items:center;gap:10px;min-height:44px;margin:0}
+.hsheet .tick input{width:22px;height:22px;min-height:0;flex:none}
+.hsheet select{width:100%;min-height:48px;font:inherit;border:2px solid #111;border-radius:10px;padding:0 10px;background:#fff;color:#111}
+.sign{background:var(--bg);color:var(--ink);border:3px solid #111;border-radius:14px;overflow:hidden;width:min(320px,84vw);display:flex;flex-direction:column}
+#signPreview{margin:12px auto}
+.preview .sign{margin:0 0 16px}
+.signtop{position:relative;height:120px;background:#111;flex:none}
+.signtop>img{width:100%;height:100%;object-fit:cover;display:block}
+.signtop.plain{background:var(--yellow)}
+.signline{position:absolute;left:0;bottom:0;margin:0;max-width:100%;background:var(--yellow);color:#111;font-weight:800;font-size:17px;line-height:1.2;padding:6px 12px;overflow-wrap:anywhere}
+.plain .signline{inset:0;display:grid;place-items:center;text-align:center;font-size:24px;line-height:1.1;padding:12px}
+.signplay{position:absolute;top:8px;right:8px;min-height:44px;padding:0 12px;background:#111;color:#fff;font-size:14px}
+.signplay:disabled{cursor:default}
+.plain:has(.signplay) .signline{padding-top:54px;font-size:20px}
+.signtop video{position:absolute;inset:0;width:100%;height:100%;background:#111;z-index:1}
+.signbody{padding:8px 12px 10px;flex:1}
+.signbody h3,.preview .signbody h3{margin:0;font-size:19px;line-height:1.2;overflow-wrap:anywhere}
+.signinfo{margin:2px 0 4px;font-size:14px}
+.signinfo .openline{margin:0}
+.signbody ul{list-style:none;margin:0;padding:0;font-size:15px}
+.signbody li{display:flex;gap:10px;justify-content:space-between;line-height:1.5}
+.signbody li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.signbody li b{flex:none}
+.signacts{display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 12px}
+.signacts span{flex:1 0 100%;font-size:14px;font-weight:700}
+.signacts a{flex:1 1 auto;min-height:44px;display:grid;place-items:center;border-radius:10px;padding:0 10px;font-weight:700;font-size:15px;text-decoration:none}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:8px 12px;flex:none;border-bottom:1px solid var(--line)}
+.cats button{flex:none;background:var(--soft);color:var(--ink);border-radius:999px;font-size:15px;padding:0 16px}
+.cats [aria-pressed=true]{background:#111;color:var(--yellow);box-shadow:inset 0 0 0 1px var(--yellow)}
+.signs{position:absolute;left:0;right:0;bottom:22px;z-index:900;display:flex;align-items:flex-end;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 12px;scrollbar-width:none;pointer-events:none}
+.signs::-webkit-scrollbar{display:none}
+.signs .sign{flex:none;scroll-snap-align:center;pointer-events:auto;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.signs .sign:first-child{margin-left:auto}
+.signs .sign:last-child{margin-right:auto}
+.nearbtn{position:absolute;top:10px;left:10px;z-index:900;background:#fff;color:#111;box-shadow:0 1px 5px rgba(0,0,0,.4)}
+.boardnote{position:absolute;top:64px;left:12px;right:12px;z-index:901;margin:0 auto;max-width:420px;background:var(--bg);border-radius:12px;padding:12px 16px;box-shadow:0 3px 10px rgba(0,0,0,.35);text-align:center}
+.signpin div{position:absolute;bottom:0;left:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+.signpin b{display:none;background:var(--yellow);color:#111;border:2px solid #111;border-radius:6px;padding:3px 8px;font:800 13px/1.2 "Figtree",sans-serif;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.signpin i{width:22px;height:22px;border-radius:6px;background:var(--yellow);border:3px solid #111}
+.names .signpin b,.signpin.on b{display:block}
+.names .signpin i,.signpin.on i{width:4px;height:14px;border:0;border-radius:0;background:#111}
+.signpin.on b{background:#111;color:var(--yellow);border-color:#fff}
+@media(max-height:620px){.signs .signtop{height:84px}}
+@media(max-height:480px){.signs .signtop,.signs .signbody ul{display:none}}

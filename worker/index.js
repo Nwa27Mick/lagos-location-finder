@@ -6,10 +6,15 @@
 //   live:  what customers see (empty until the first approval)
 // Prices and opening hours go live as soon as an approved host saves them.
 // The name, description, address, photos and video wait for approval.
+//
+// A signboard ("board") puts the business on the public map. It is there only if the host asked for it
+// and it was approved. The host can take it off again without waiting for anyone.
 
 const MB = 1024 * 1024;
 const MAX = { photo: 2 * MB, video: 25 * MB, files: 40, photos: 6, items: 100, json: 40000 };
 const ABC = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // same alphabet as code.js
+const BOARD_ITEMS = 3; // products shown on a signboard
+const CATEGORIES = ["food", "fashion", "phones", "beauty", "home", "health", "cars", "events", "other"]; // names are in profile.js
 const TYPES = { jpg: "image/jpeg", png: "image/png", webp: "image/webp", mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm" };
 
 class Fail extends Error {
@@ -83,10 +88,16 @@ function cleanProfile(d) {
     })
   };
   if (!p.name) throw new Fail(400, "Add the name of the business.");
+  // The names of the first products are kept with the signboard, so a new name on it waits for approval.
+  p.board = d.board && typeof d.board === "object" ? {
+    cat: d.board.cat, line: line(d.board.line, 60), items: p.items.slice(0, BOARD_ITEMS).map(i => i.name)
+  } : null;
+  if (p.board && !CATEGORIES.includes(p.board.cat)) throw new Fail(400, "Choose what kind of business it is for your signboard.");
   return p;
 }
 const filesIn = p => p ? [...p.photos, ...(p.video ? [p.video.file] : []), ...p.items.map(i => i.photo).filter(Boolean)] : [];
-const checked = p => JSON.stringify([p.name, p.sells, p.addr, p.note, p.gate, p.photos, p.video, p.items.map(i => i.photo).filter(Boolean).sort()]);
+const checked = p => JSON.stringify([p.name, p.sells, p.addr, p.note, p.gate, p.photos, p.video, p.items.map(i => i.photo).filter(Boolean).sort(),
+  p.board ? [p.board.cat, p.board.line, [...p.board.items].sort()] : null]);
 
 async function getShop(env, id) {
   const s = /^[0-9a-f]{16}$/.test(id || "") && await env.DB.prepare("SELECT * FROM shops WHERE id = ?").bind(id).first();
@@ -133,7 +144,7 @@ async function saveShop(request, env, id) {
   let live = shop.live, state = "pending";
   if (live) {
     const approved = new Set(filesIn(live));
-    const next = { ...live, hours: draft.hours, items: draft.items.map(i => ({ ...i, photo: approved.has(i.photo) ? i.photo : null })) };
+    const next = { ...live, board: draft.board ? live.board || null : null, hours: draft.hours, items: draft.items.map(i => ({ ...i, photo: approved.has(i.photo) ? i.photo : null })) };
     if (checked(next) === checked(draft)) { live = draft; state = "live"; } else live = next;
   }
   const done = await env.DB.prepare("UPDATE shops SET draft = ?, live = ?, state = ?, version = version + 1, updated = ? WHERE id = ? AND version = ?")
@@ -209,6 +220,18 @@ async function shopsAt(env, code) {
   const { results } = await env.DB.prepare("SELECT id, live FROM shops WHERE code = ? AND live IS NOT NULL ORDER BY created LIMIT 20").bind(c).all();
   return json({ shops: results.map(r => ({ id: r.id, ...JSON.parse(r.live) })) });
 }
+// Every approved signboard, for the public map. Shops without one are never listed here.
+async function boards(env) {
+  const { results } = await env.DB.prepare("SELECT id, code, live FROM shops WHERE json_extract(live, '$.board') IS NOT NULL ORDER BY updated DESC LIMIT 500").all();
+  return json({ boards: results.map(r => {
+    const p = JSON.parse(r.live);
+    return {
+      id: r.id, code: r.code, name: p.name, addr: p.addr, note: p.note, gate: p.gate, hours: p.hours,
+      photos: p.photos.slice(0, 1), video: p.video, board: { cat: p.board.cat, line: p.board.line },
+      items: p.board.items.map(n => p.items.find(i => i.name === n)).filter(Boolean).map(i => ({ name: i.name, price: i.price }))
+    };
+  }) });
+}
 async function count(request, env, id) {
   const { what } = await readJson(request);
   if (what !== "opens" && what !== "directions") throw new Fail(400, "Unknown count");
@@ -245,6 +268,13 @@ async function admin(request, env, id, action) {
     await env.DB.prepare("DELETE FROM reports WHERE shop = ?").bind(id).run();
     return json({ ok: true });
   }
+  if (action === "unlist") { // off the public map; the business page itself stays as it was
+    const off = p => p && JSON.stringify({ ...p, board: null });
+    const done = await env.DB.prepare("UPDATE shops SET draft = ?, live = ?, version = version + 1 WHERE id = ? AND version = ?")
+      .bind(off(shop.draft), off(shop.live), id, +body.version || 0).run();
+    if (!done.meta.changes) throw new Fail(409, "The host changed this profile since you opened it. Reload and look again.");
+    return json({ ok: true });
+  }
   // Only act on the version that was on screen, in case the host saved again meanwhile.
   const sets = { approve: ["live", shop.draft], reject: ["rejected", shop.live], hide: ["hidden", null] }[action];
   if (!sets) throw new Fail(404, "Not found");
@@ -261,6 +291,7 @@ async function route(request, env) {
   await setUp(env);
   if (top === "media" && m === "GET") return media(request, env, kind, id || "");
   if (kind === "admin") return admin(request, env, id, action);
+  if (kind === "boards" && !id && m === "GET") return boards(env);
   if (kind === "shops") {
     if (!id && m === "GET") return shopsAt(env, url.searchParams.get("code"));
     if (!id && m === "POST") return createShop(request, env);

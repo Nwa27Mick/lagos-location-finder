@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Create a place code · Location Finder Lagos</title>
+<title>Create a place code · WalkToShop</title>
 <meta name="description" content="Hosting an event or running a shop in Lagos? Pin your exact spot and get a code, link and QR code your guests can use to walk straight to you.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;700;800&display=swap">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 34 34%22%3E%3Cpath d=%22M17 2C10.4 2 5 7.2 5 13.6 5 22.4 17 32 17 32s12-9.6 12-18.4C29 7.2 23.6 2 17 2z%22 fill=%22%23f7c600%22 stroke=%22%23111%22 stroke-width=%222%22/%3E%3C/svg%3E">
@@ -20,7 +20,7 @@
 
   <!-- search: Lagos only for now -->
   <div class="hsearch">
-    <span class="chip" title="Location Finder works in Lagos State for now">Lagos, Nigeria</span>
+    <span class="chip" title="WalkToShop works in Lagos State for now">Lagos, Nigeria</span>
     <form id="searchForm" autocomplete="off" role="search">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
       <input id="q" type="search" aria-label="Search the event centre, street or area" placeholder="Search event centre, street or area">
@@ -324,7 +324,7 @@
   // ---------- step 1 -> step 2 ----------
   function centreOk(errEl) {
     const c = map.getCenter();
-    if (!PlaceCode.inLagos(c.lat, c.lng)) { $(errEl).textContent = "That spot is outside Lagos State. Location Finder works in Lagos State only for now."; return null; }
+    if (!PlaceCode.inLagos(c.lat, c.lng)) { $(errEl).textContent = "That spot is outside Lagos State. WalkToShop works in Lagos State only for now."; return null; }
     if (map.getZoom() < 16) { $(errEl).textContent = "Zoom in closer so the pin is exactly on the building."; return null; }
     return c;
   }

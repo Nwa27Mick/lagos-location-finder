@@ -1,4 +1,6 @@
-# Location Finder Lagos (first version)
+# WalkToShop
+
+It was first called Location Finder Lagos, so the repository and the Cloudflare project, database and file store still use `location-finder`. Don't rename those in `wrangler.jsonc`: the site would lose its connection to the saved businesses.
 
 A small website that gives first-time visitors walking directions in Lagos.
 

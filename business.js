@@ -22,7 +22,7 @@
   }
   function showLink() {
     $("linkBox").hidden = false;
-    $("waEdit").href = `https://wa.me/?text=${encodeURIComponent(`My private link to edit ${$("name").value.trim()} on Location Finder. Don't share it: ${editLink()}`)}`;
+    $("waEdit").href = `https://wa.me/?text=${encodeURIComponent(`My private link to edit ${$("name").value.trim()} on WalkToShop. Don't share it: ${editLink()}`)}`;
   }
 
   // ---------- photos and video ----------

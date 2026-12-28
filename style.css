@@ -311,3 +311,9 @@ details#awayBox summary{font-weight:800;font-size:17px;cursor:pointer;min-height
 .signpin.on b{background:#111;color:var(--yellow);border-color:#fff}
 @media(max-height:620px){.signs .signtop{height:84px}}
 @media(max-height:480px){.signs .signtop,.signs .signbody ul{display:none}}
+.hosts{margin-top:26px;padding:18px 16px;border-radius:14px;background:#111;color:#fff}
+#start .hosts h2{font-size:24px;margin:0 0 6px}
+#start .hosts p{font-size:16px;margin:0 0 14px}
+.hosts .cta{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:10px;background:var(--yellow);color:#111;font-weight:800;font-size:18px;text-decoration:none}
+#start .host{margin-top:14px}
+#shareBox .card{max-width:260px;margin:12px 0}

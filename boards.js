@@ -128,7 +128,7 @@
     try { ({ boards } = await Profile.call("/api/boards")); }
     catch (e) { say(`${esc(e.message)} <button type="button" class="ghost">Try again</button>`); $("note").querySelector("button").onclick = load; return; }
     all = boards.flatMap(b => { const at = PlaceCode.decode(b.code); return at.error ? [] : [{ ...b, at: [at.lat, at.lng] }]; });
-    if (!all.length) return say('No signboards are up yet. Own a shop? <a href="create.html">Pin your place and put up the first one</a>.');
+    if (!all.length) return say('No signboards are up yet. Own a shop? <a href="create.html?business=1">Pin your place and put up the first one</a>.');
     say("");
     $("near").hidden = false;
     drawCats(); map.invalidateSize({ pan: false }); // the row of categories makes the map shorter

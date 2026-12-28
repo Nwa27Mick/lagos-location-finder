@@ -22,8 +22,39 @@
   }
   function showLink() {
     $("linkBox").hidden = false;
-    $("waEdit").href = `https://wa.me/?text=${encodeURIComponent(`My private link to edit ${$("name").value.trim()} on Location Finder. Don't share it: ${editLink()}`)}`;
+    $("waEdit").href = `https://wa.me/?text=${encodeURIComponent(`My private link to edit ${$("name").value.trim()} on WalkToShop. Don't share it: ${editLink()}`)}`;
+    showShare();
   }
+  async function copy(text, b) {
+    const old = b.dataset.label ||= b.textContent;
+    try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; }
+    catch { prompt("Copy this:", text); }
+    setTimeout(() => { b.textContent = old; }, 1500);
+  }
+  $("copyEdit").addEventListener("click", e => copy(editLink(), e.currentTarget));
+
+  // The code, link and QR code for customers. They work before approval too, but only show directions until then.
+  const shown = () => `${code.replace(/-/g, "").slice(0, 4)}-${code.replace(/-/g, "").slice(4)}`;
+  const shopLink = () => new URL(`./?c=${shown()}`, location.href).href;
+  let qr = null;
+  function showShare() {
+    const name = $("name").value.trim();
+    qr = qrcode(0, "M"); qr.addData(shopLink()); qr.make();
+    $("qr").innerHTML = qr.createSvgTag({ cellSize: 6, margin: 3, scalable: true });
+    $("shareCode").textContent = shown();
+    $("waShare").href = `https://wa.me/?text=${encodeURIComponent(`See what ${name} sells and get walking directions: ${shopLink()}\n\nOr go to ${new URL("./", location.href).href.replace(/^https?:\/\/|\/$/g, "")} and type the code ${shown()}.`)}`;
+    $("shareBox").hidden = false;
+  }
+  $("copyShare").addEventListener("click", e => copy(shopLink(), e.currentTarget));
+  $("saveQr").addEventListener("click", () => {
+    const n = qr.getModuleCount(), cell = 16, edge = 4, size = (n + edge * 2) * cell, c = document.createElement("canvas"), g = c.getContext("2d");
+    c.width = size; c.height = size + 90;
+    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#000";
+    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) g.fillRect((k + edge) * cell, (r + edge) * cell, cell, cell);
+    g.font = "bold 48px sans-serif"; g.textAlign = "center"; g.fillText(shown(), size / 2, size + 50);
+    const a = document.createElement("a");
+    a.href = c.toDataURL("image/png"); a.download = `shop-code-${shown()}.png`; a.click();
+  });
 
   // ---------- photos and video ----------
   // Shrink to at most 1280 px and save as JPEG: about 0.3 MB instead of several.

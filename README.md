@@ -1,4 +1,6 @@
-# Location Finder Lagos (first version)
+# WalkToShop
+
+It was first called Location Finder Lagos, so the repository and the Cloudflare project, database and file store still use `location-finder`. Don't rename those in `wrangler.jsonc`: the site would lose its connection to the saved businesses.
 
 A small website that gives first-time visitors walking directions in Lagos.
 
@@ -40,7 +42,7 @@ The code itself holds the exact spot (to within about half a metre), so directio
 
 A host can add a business to a place code: photos, one short video, a price list and opening hours. Customers see it before the directions, whether they scan, open the link or type the code. If there is no approved business, or the storage can't be reached, the directions open as before.
 
-- **Adding one:** after making a code, press "Add my business". The host gets a private edit link; anyone with it can change the profile.
+- **Adding one:** press "Add my business" on the home page, pin the shop, then fill in the form (or press the same button after making a code). The host then gets their code, link and QR code. The host gets a private edit link; anyone with it can change the profile.
 - **Approval:** new businesses, and changes to the name, description, address, photos or video, wait for approval at `/approve`. Prices, item names and hours of an approved business change straight away.
 - **Limits:** 6 photos, 1 video (60 seconds, 25 MB), 100 price list items.
 - **Where it works:** only on the Cloudflare address. On the old `github.io` address the feature is switched off.

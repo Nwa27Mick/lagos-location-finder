@@ -1,4 +1,4 @@
-// Location Finder Lagos: visitor page.
+// WalkToShop: visitor page.
 // Free services used:
 //  - Map pictures: OpenStreetMap, satellite photos from Esri (see maplayers.js)
 //  - Routes: FOSSGIS OSRM servers (routing.openstreetmap.de)
@@ -580,6 +580,8 @@
   });
 
   $("boardsLink").hidden = !Profile.ON;
+  $("hosts").hidden = !Profile.ON;
+
   function boot() {
     const d = destFromUrl();
     if (!d) return showStart();

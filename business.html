@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Your business · Location Finder Lagos</title>
+<title>Your business · WalkToShop</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -63,6 +63,20 @@
     <button class="go wide" id="save" type="submit">Send for approval</button>
   </form>
 
+  <section id="shareBox" class="okbox" hidden>
+    <h2 class="h">Send customers to your shop</h2>
+    <p>Share the link, print the QR code, or tell people your place code.</p>
+    <div class="card">
+      <div class="qr" id="qr"></div>
+      <div class="code big" id="shareCode"></div>
+    </div>
+    <div class="acts left">
+      <a class="btn wa" id="waShare" target="_blank" rel="noopener">Share on WhatsApp</a>
+      <button type="button" id="copyShare">Copy link</button>
+      <button type="button" id="saveQr">Save QR picture</button>
+    </div>
+  </section>
+
   <section id="linkBox" class="okbox" hidden>
     <h2 class="h">Keep your private edit link</h2>
     <p>Use it to change your prices, hours or photos later. Anyone with this link can change your page, so don't share it with customers.</p>
@@ -70,6 +84,7 @@
     <a class="btn sv" id="waEdit" target="_blank" rel="noopener">Save it in my WhatsApp</a>
   </section>
 </main>
+<script src="vendor/qrcode.js"></script>
 <script src="profile.js"></script>
 <script src="business.js"></script>
 </body>

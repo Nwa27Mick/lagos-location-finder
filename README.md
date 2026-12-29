@@ -8,24 +8,27 @@ A small website that gives first-time visitors walking directions in Lagos.
 
 | File | What it is |
 |---|---|
-| `index.html` | The page visitors see. They type a place code or arrive by scanning a QR code. |
-| `create.html` | The page hosts and shop owners use to pin their spot and get a code, link and QR code. |
+| `index.html`, `app.js` | The home page, a shop's own page and the directions. |
+| `shops.html`, `shops.js`, `finder.js` | The shop search: a map of shop signs and a list. `finder.js` holds the search words for each kind of shop. |
+| `scan.html`, `scan.js` | The QR code scanner. |
+| `my.html`, `my.js` | "My shop": add a shop, change it, get its QR code. |
+| `create.html` | Pinning a spot on the map: step 1 of adding a shop, and place codes for events. |
+| `business.html`, `business.js` | Steps 2 and 3 of adding a shop, and changing it later. |
+| `approve.html` | Where the site owner approves shops. Needs the approval password. |
+| `profile.js` | What the shop pages share, including how a shop's page looks to customers. |
 | `code.js` | Turns a spot into an 8-character place code and back. |
 | `places.js` | The list of places and their short codes. Edit this to add places. |
-| `business.html`, `business.js` | The host's form for a business profile: photos, video, price list, opening hours. |
-| `approve.html` | Where the site owner approves businesses. Needs the approval password. |
-| `boards.html`, `boards.js` | The public map of shop signboards. |
-| `profile.js` | What the business pages share, including how a profile looks to customers. |
 | `worker/index.js`, `wrangler.jsonc`, `.assetsignore` | The storage part, which runs on Cloudflare. |
-| `app.js`, `style.css`, `vendor/` | The workings. No need to touch these. |
+| `worker/demo.js` | Sample shops, shown only in Cloudflare's previews of drafts, which have no storage. |
+| `style.css`, `maplayers.js`, `search.js`, `vendor/` | The look, the maps, the street search, and other people's code. |
 
 ## How a visitor uses it
 
-1. They scan the QR code with their phone camera, or open the site and type a code such as `FPARK`.
+1. They search for a shop ("clothes store"), scan its QR code, or type a code such as `FPARK`. A shop's page shows first; they press "Walk there".
 2. The phone asks to share their location. They tap Allow.
-3. A yellow walking route appears on the map, with the distance, the time, and each turn.
+3. A green walking route appears on the map, with the time, the distance and the next turn.
 4. The blue dot moves as they walk. If they go the wrong way, a new route is found. When they reach the place, it says "You have arrived".
-5. If anything fails, an "Open in Google Maps" button is always there as a backup.
+5. If anything fails, a "Use Google Maps" link is always there as a backup.
 
 ## How a host makes a code
 
@@ -38,22 +41,20 @@ A small website that gives first-time visitors walking directions in Lagos.
 
 The code itself holds the exact spot (to within about half a metre), so directions work on any phone with no database and no sign-up. It only works inside Lagos State. A typed code gives the spot only; the link and QR code also carry the name and directions.
 
-## Business profiles
+## Shop pages
 
-A host can add a business to a place code: photos, one short video, a price list and opening hours. Customers see it before the directions, whether they scan, open the link or type the code. If there is no approved business, or the storage can't be reached, the directions open as before.
+A shop owner can add photos, a logo, one short video, prices, opening hours and a WhatsApp number. Customers see the page before the directions. If there is no approved shop at a code, or the storage can't be reached, the directions open as before.
 
-- **Adding one:** press "Add my business" on the home page, pin the shop, then fill in the form (or press the same button after making a code). The host then gets their code, link and QR code. The host gets a private edit link; anyone with it can change the profile.
-- **Approval:** new businesses, and changes to the name, description, address, photos or video, wait for approval at `/approve`. Prices, item names and hours of an approved business change straight away.
-- **Limits:** 6 photos, 1 video (60 seconds, 25 MB), 100 price list items.
+- **Adding one:** "My shop", then "Add my shop": pin the door, describe the shop, add photos, prices and hours. The owner gets a code, link and QR code, and a private edit link; anyone with that link can change the page. "My shop" remembers the shops added on that phone.
+- **Approval:** new shops wait for approval at `/approve`, and so do changes to anything except prices, item names and hours.
+- **Limits:** 6 photos, 1 logo, 1 video (60 seconds, 25 MB), 100 items.
 - **Where it works:** only on the Cloudflare address. On the old `github.io` address the feature is switched off.
 
-## Signboards
+## Shop search
 
-`boards.html` is a public map where each business with a signboard is a pin with a small billboard: photo or video, advert line, three products with prices, "Get directions" and "See the shop". Customers can swipe through the signboards, choose a category, or sort by "Near me" (their location stays on their phone).
-
-- **Hosts choose it:** a business is listed only if its host ticks "Put up my signboard" in the form. The form warns that anyone can then see where the business is. Businesses added before this feature are not listed.
-- **Approval:** a new signboard, and changes to its advert line, category or product names, wait at `/approve`. Prices change straight away.
-- **Taking it down:** the host unticks the box and saves, and it goes at once. The site owner can take down only the signboard, or the whole business.
+- **Owners choose it:** a shop is in the search and on the map only if its owner ticks "Put my sign on the map" and it is approved. The form warns that anyone can then see where the shop is. Shops added before this feature are not listed; "My shop" asks their owners.
+- **Taking it off:** the owner unticks the box and saves, and it goes at once. The site owner can take a shop off the map only, or take down its whole page.
+- **How it searches:** by the shop's name, what it sells, its first 30 items, and common words for its kind of shop. A customer's location stays on their phone.
 
 ## Setting it up on Cloudflare
 
@@ -68,7 +69,7 @@ To try it on a computer: put `ADMIN_KEY=...` in a file called `.dev.vars` and ru
 - **Host pins:** the phone keeps listening until GPS is accurate (about 30 m or better). A shaded circle shows how sure it is, and the host must confirm the pin on the satellite photo (or drag it onto the gate) before a code is made.
 - **Rough guest location:** a "Finding your exact location" notice shows until GPS is accurate to 20 m. No route is drawn until GPS is accurate to 25 m (or 20 seconds pass), and the route is redrawn when the location gets noticeably more exact.
 - **Already there:** when the guest is within the combined GPS error of the place (30 to 60 m), no route is shown, just "You're at or very near the place" and the arrow.
-- **Walking vs driving:** both routes are drawn. Yellow is walking (footpaths allowed, one-way streets ignored). Blue is driving (follows one-way streets). Tap either one to get its turn-by-turn directions.
+- **Walking vs driving:** both routes are drawn. Green is walking (footpaths allowed, one-way streets ignored). Blue is driving (follows one-way streets). Tap either one to get its turn-by-turn directions.
 - **More accurate host pin:** GPS readings are averaged over several seconds, and the host is asked to check the pin against their roof on the satellite photo (indoors, GPS is often 10 to 30 m off).
 - **Street check:** when the pin is placed, the page looks up the street and area (free OpenStreetMap lookup) so the host can tell if the pin is on the right street, and fills in an address the host can correct (house numbers usually have to be typed). A "See the street here" button opens Google Street View at the pin.
 - **Entrance:** the host can mark the gate guests should use. The code points to the entrance; the link and QR code also show the building behind it.

@@ -9,7 +9,7 @@
     foot: "https://routing.openstreetmap.de/routed-foot/route/v1/foot/",
     car: "https://routing.openstreetmap.de/routed-car/route/v1/driving/"
   };
-  const COLORS = { foot: "#f7c600", car: "#0a5cff" };
+  const COLORS = { foot: "#0d8f52", car: "#0a5cff" };
   const LAGOS = [6.5244, 3.3792];
   const ROUGH = 100;        // metres: phone location worse than this is "rough"
   const CLOSE = 200;        // metres: show the pointing arrow when this close
@@ -105,7 +105,7 @@
       if (r.error) return { missing: codeError(code, r.error) };
       // the code is the entrance; "b" (from the link) is where the building itself is
       if (q.get("b")) r.building = PlaceCode.decodeOffset(r, q.get("b"));
-      if (q.get("a") && r.code) r.area = `${q.get("a")} · Code ${r.code}`;
+      if (q.get("a") && r.code) r.area = q.get("a");
       return r;
     }
     if (q.get("to")) {
@@ -118,10 +118,10 @@
 
   // ---------- the business's own page, shown before the directions ----------
   // Places without a business, or a slow connection, go straight to the directions.
-  let asking = 0;
+  let asking = 0, moved = false; // moved: a page was opened from within this one, so Back stays on the site
   async function openShop(p, push) {
     const turn = ++asking;
-    if (push) history.pushState(null, "", p.code ? `?c=${encodeURIComponent(p.code)}` : location.search);
+    if (push) { moved = true; history.pushState(null, "", p.code ? `?c=${encodeURIComponent(p.code)}` : location.search); }
     if (!Profile.ON || !p.code || new URLSearchParams(location.search).has("go")) return openPlace(p, false);
     stopWatching();
     $("nav").classList.remove("on");
@@ -130,34 +130,56 @@
     $("shop").innerHTML = '<p class="shopwait" role="status">Opening the place…</p>';
     let shops = await Profile.at(p.code);
     if (turn !== asking) return; // they went back or typed another code meanwhile
-    const from = new URLSearchParams(location.search).get("s"); // opened from this shop's signboard
+    const from = new URLSearchParams(location.search).get("s"); // opened from this the shop search
     if (shops.some(s => s.id === from)) shops = shops.filter(s => s.id === from);
     if (!shops.length) return openPlace(p, false);
     if (shops.length === 1) showShop(p, shops[0]); else chooseShop(p, shops);
   }
   function chooseShop(p, shops) {
-    $("shop").innerHTML = `<div class="shopbox"><h2>Which business are you looking for?</h2><p>These are at the same place.</p>
-      <div class="picks">${shops.map((s, i) => `<button type="button" class="ghost" data-i="${i}"><b>${esc(s.name)}</b><span>${esc(s.sells)}</span></button>`).join("")}</div>
-      <button type="button" class="go wide" data-go>Get directions</button></div>`;
+    $("shop").innerHTML = `${BACK}<div class="picker"><h1>Which business are you looking for?</h1><p>These are at the same place.</p>
+      ${shops.map(s => Finder.row({ ...s, code: p.code, photo: s.logo || s.photos[0] })).join("")}
+      <p><button type="button" class="big go" data-go>Just get directions</button></p></div>`;
     $("shop").onclick = e => {
-      const b = e.target.closest("[data-i]");
-      if (b) return showShop(p, shops[+b.dataset.i]);
+      const row = e.target.closest("[data-id]");
+      if (row) { e.preventDefault(); moved = true; history.pushState(null, "", row.href); return showShop(p, shops.find(s => s.id === row.dataset.id)); }
+      if (e.target.closest("[data-back]")) return goBack();
       if (e.target.closest("[data-go]")) goThere(p);
     };
   }
+  const BACK = `<button type="button" class="back" data-back aria-label="Back">${Profile.icon("back")}</button>`;
+  // Back to the shop search if the visitor came from it, otherwise to the home page.
+  function goBack() {
+    if (history.length > 1 && (moved || document.referrer.startsWith(location.origin))) history.back(); else { history.replaceState(null, "", "./"); showStart(); }
+  }
+  let mini = null;
   function showShop(p, s) {
     Profile.count(s.id, "opens");
-    $("shop").innerHTML = `<div class="shopbox">${Profile.html(s)}
-      <details class="report"><summary>Report this business</summary>
+    const turn = asking;
+    document.title = `${s.name} · WalkToShop`;
+    $("shop").innerHTML = `${BACK}${Profile.html(s)}
+      <div class="profile"><section><details class="report"><summary>Report this business</summary>
         <form><label for="why">What is wrong?</label><input id="why" maxlength="300" placeholder="e.g. This is not their shop" required>
-        <button class="ghost" type="submit">Send report</button><p class="small" role="status"></p></form></details></div>
-      <div class="shopgo"><button type="button" class="go wide" data-go>Get directions</button></div>`;
+        <button class="ghost" type="submit">Send report</button><p class="small" role="status"></p></form></details></section></div>
+      <div class="shopgo"><button type="button" class="big go" data-go>${Profile.icon("go")}<span id="goText">Walk there</span></button></div>`;
     $("shop").scrollTop = 0;
-    Profile.wire($("shop"), s);
+    Profile.wire($("shop"), { ...s, code: p.code });
+    const box = $("shop").querySelector(".minimap");
+    box.hidden = false;
+    mini?.remove();
+    mini = L.map(box, { zoomControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, boxZoom: false, keyboard: false }).setView([p.lat, p.lng], 17);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(mini);
+    L.marker([p.lat, p.lng], { icon: L.divIcon({ className: "", html: '<div class="pin"></div>', iconSize: [30, 30], iconAnchor: [15, 30] }), interactive: false }).addTo(mini);
+    // A rough walking time: streets are about a third longer than a straight line, at 80 m a minute.
+    Profile.quietSpot().then(spot => {
+      if (!spot || turn !== asking || !$("goText")) return;
+      const min = Math.max(1, Math.round(dist(spot, [p.lat, p.lng]) * 1.35 / 80));
+      $("goText").textContent = min <= 60 ? `Walk there, about ${min} min` : "Get directions";
+    });
     $("shop").onclick = e => {
+      if (e.target.closest("[data-back]")) return goBack();
       if (!e.target.closest("[data-go]")) return;
       Profile.count(s.id, "directions");
-      const place = { ...p, name: s.name, note: s.note || p.note || "", area: s.addr ? `${s.addr} · Code ${p.code}` : p.area };
+      const place = { ...p, name: s.name, note: s.note || p.note || "", area: s.addr || p.area };
       if (s.gate) place.building = PlaceCode.decodeOffset(p, s.gate);
       goThere(place);
     };
@@ -170,10 +192,25 @@
   }
   function goThere(p) { // "go" keeps the directions open if the page is reloaded
     const q = new URLSearchParams(location.search); q.set("go", "1");
-    history.pushState(null, "", `?${q}`);
+    moved = true; history.pushState(null, "", `?${q}`);
     openPlace(p, false);
   }
 
+  // A few shops on the home page: the closest ones if the phone already shares its location with this site.
+  let shopsLoaded = false;
+  async function showNearby() {
+    if (shopsLoaded || !Profile.ON) return;
+    shopsLoaded = true;
+    try {
+      const [shops, spot] = await Promise.all([Finder.load(), Profile.quietSpot()]);
+      if (!shops.length) return;
+      $("nearbyRows").innerHTML = Finder.sort(shops, spot).slice(0, 3).map(Finder.row).join("");
+      if (spot) $("nearbyTitle").textContent = "Shops near you";
+      $("nearby").hidden = false;
+    } catch { shopsLoaded = false; } // the rest of the page works without it
+  }
+
+  const HOME = document.title;
   function showStart(msg) {
     asking++;
     $("shop").hidden = true; $("shop").innerHTML = "";
@@ -181,14 +218,18 @@
     $("nav").classList.remove("on");
     $("start").hidden = false;
     $("codeMsg").textContent = msg || "";
-    $("codeInput").focus();
+    document.title = HOME;
+    if (msg || location.hash === "#code") $("codeInput").focus();
+    showNearby();
   }
 
   function openPlace(p, push) {
     asking++;
     $("shop").hidden = true; $("shop").innerHTML = "";
     dest = p; routes = {}; alts = {}; near = false; stepIdx = 0; arrived = false; manualStart = false; follow = true; firstFixAt = 0; me = null;
+    document.title = `Directions to ${p.name} · WalkToShop`;
     if (push) history.pushState(null, "", p.code ? `?c=${encodeURIComponent(p.code)}` : location.search);
+    $("eta").hidden = true; $("turnsBtn").hidden = true; showTurns(false);
     $("start").hidden = true;
     $("nav").classList.add("on");
     $("destName").textContent = p.name;
@@ -211,7 +252,7 @@
         .addTo(map).bindTooltip("Entrance", { permanent: true, direction: "bottom", offset: [0, 16] });
       const bl = [p.building.lat, p.building.lng];
       bldLayer = L.layerGroup([
-        L.polyline([destLL(), bl], { color: "#008751", weight: 3, dashArray: "2 6", interactive: false }),
+        L.polyline([destLL(), bl], { color: "#0b6b43", weight: 3, dashArray: "2 6", interactive: false }),
         L.marker(bl, { icon: L.divIcon({ className: "", html: '<div class="pin"></div>', iconSize: [30, 30], iconAnchor: [15, 30] }) })
           .bindTooltip(p.name, { permanent: true, direction: "top", offset: [0, -28] })
       ]).addTo(map);
@@ -230,8 +271,8 @@
   // ---------- map ----------
   function initMap() {
     if (map) { setTimeout(() => map.invalidateSize(), 0); return; }
-    map = L.map("map", { zoomControl: true }).setView(LAGOS, 12);
-    addMapLayers(map);
+    map = L.map("map", { zoomControl: false }).setView(LAGOS, 12);
+    addMapLayers(map, false, "bottomleft");
     map.attributionControl.addAttribution('Routes: <a href="https://routing.openstreetmap.de/about.html">FOSSGIS</a>');
     map.on("dragstart", () => { follow = false; });
     map.on("click", e => {
@@ -364,9 +405,9 @@
       l.on("click", () => pickRoute(x.n));
     });
     if (routes[mode]) {
-      const casing = mode === "foot" ? "#111" : "#fff";
-      L.polyline(routes[mode].pts, { color: casing, weight: 7, opacity: .55, interactive: false }).addTo(lines);
-      L.polyline(routes[mode].pts, { color: COLORS[mode], weight: 4, opacity: .85, interactive: false }).addTo(lines);
+      const casing = "#fff";
+      L.polyline(routes[mode].pts, { color: casing, weight: 11, opacity: .95, interactive: false }).addTo(lines);
+      L.polyline(routes[mode].pts, { color: COLORS[mode], weight: 6, opacity: 1, interactive: false }).addTo(lines);
       if ((alts[mode] || []).length > 1) {
         const p = routes[mode].pts[Math.floor(routes[mode].pts.length / 2)];
         L.marker(p, { icon: L.divIcon({ className: "", html: "", iconSize: [0, 0] }), interactive: false }).addTo(lines)
@@ -381,14 +422,14 @@
       // and from where the guest stands to the nearest road the route starts on
       if (routes.from && dist(routes.from, r.pts[0]) > 10) L.polyline([routes.from, r.pts[0]], { color: "#d7261e", weight: 3, dashArray: "4 7", interactive: false }).addTo(lines);
     }
-    // the two choices, which double as the colour key
+    // the two choices
     $("modes").hidden = false;
-    [["foot", "Walking"], ["car", "Driving"]].forEach(([k, label]) => {
+    [["foot", "Walk"], ["car", "Drive"]].forEach(([k, label]) => {
       const b = $("mode-" + k), x = routes[k];
       b.className = "mode" + (k === mode ? " on" : "");
       b.setAttribute("aria-pressed", k === mode);
       b.disabled = !x;
-      b.innerHTML = `<span class="swatch ${k}"></span><span><b>${label}</b> ${x ? `${fmtDist(x.distance)} · ${fmtTime(x.duration)}${k === "car" ? " (no traffic)" : ""}` : "not available"}</span>`;
+b.textContent = x ? label : `${label}: no route`;
     });
     // route choices for the chosen mode, best first
     const list = alts[mode] || [];
@@ -398,11 +439,13 @@
       return `<button type="button" class="alt${x === r ? " on" : ""}" data-n="${x.n}"><b>${x.n ? `Route ${x.n + 1}` : "Best route"}</b> ${fmtDist(x.distance)} · ${fmtTime(x.duration)}${extra}</button>`;
     }).join("");
     if (!r) {
-      setStatus(`We couldn't load a route right now. Use the arrow below, or "Open in Google Maps" as a backup.`, "warn");
+      setStatus(`We couldn't load a route right now. Follow the arrow, or use Google Maps.`, "warn");
       $("steps").innerHTML = "";
       $("next").classList.remove("on");
+      $("eta").hidden = true; $("turnsBtn").hidden = true; showTurns(false);
       return;
     }
+    $("turnsBtn").hidden = false;
     $("steps").innerHTML = r.steps.map((s, i) => {
       const { text, arrow } = stepInfo(s);
       return `<li data-i="${i}"><span class="arrow">${arrow}</span><span>${esc(text)}</span><span class="d">${s.distance ? fmtDist(s.distance) : ""}</span></li>`;
@@ -413,13 +456,20 @@
   function showStep() {
     const r = routes[mode]; if (!r) return;
     [...$("steps").children].forEach((li, i) => { li.className = i < stepIdx ? "past" : i === stepIdx ? "cur" : ""; });
-    const target = stepIdx === 0 ? r.steps[0] : r.steps[Math.min(stepIdx + 1, r.steps.length - 1)];
+    // at the very start say which way to set off, after that say what comes next
+    const begin = stepIdx === 0 && (!me || dist(me, r.pts[0]) < 25);
+    const target = begin ? r.steps[0] : r.steps[Math.min(stepIdx + 1, r.steps.length - 1)];
     const { text, arrow } = stepInfo(target);
     $("next").classList.add("on");
     $("nextArrow").textContent = arrow;
     $("nextText").textContent = text;
-    const loc = target.maneuver.location;
-    $("nextDist").textContent = me && stepIdx > 0 ? `in ${fmtDist(dist(me, [loc[1], loc[0]]))}` : "";
+    // what is left: to the next turn, plus every step after it
+    const loc = target.maneuver.location, ahead = r.steps[Math.min(stepIdx + 1, r.steps.length - 1)].maneuver.location;
+    const left = Math.min(r.distance, (me ? dist(me, [ahead[1], ahead[0]]) : 0) + r.steps.slice(stepIdx + 1).reduce((t, x) => t + x.distance, 0));
+    $("eta").hidden = false;
+    $("etaTime").textContent = fmtTime(r.duration * (r.distance ? left / r.distance : 1));
+    $("etaDist").textContent = `${fmtDist(left)}${mode === "car" ? ", without traffic" : ""}`;
+    $("nextDist").textContent = me && !begin ? `in ${fmtDist(dist(me, [loc[1], loc[0]]))}` : "";
   }
 
   // ---------- the pointing arrow for the last stretch ----------
@@ -430,7 +480,7 @@
     const rot = heading === null ? b : b - heading;
     $("ptArrow").style.transform = `rotate(${rot}deg)`;
     $("ptHint").textContent = heading === null
-      ? "The arrow points the way on the map (north is up). Hold your phone flat and face the same way as the map."
+      ? "Face the same way as the map. North is up."
       : "Hold your phone flat. The arrow turns as you turn.";
     $("compassBtn").hidden = heading !== null || !needsPermission();
     if (directLine) directLine.setLatLngs([me, destLL()]);
@@ -467,6 +517,7 @@
       hidePointer();
       if (!arrived) {
         arrived = true;
+        $("next").classList.remove("on"); $("eta").hidden = true;
         if (dest.building) {
           const bl = [dest.building.lat, dest.building.lng];
           setStatus(`You're at the entrance. ${dest.name === "Shared location" ? "The place" : dest.name} is about ${fmtDist(dist(me, bl))} inside, to the ${compass(bearing(me, bl))}.`, "done");
@@ -481,7 +532,7 @@
     const nearR = Math.min(60, Math.max(30, (meAcc || 0) + PIN_ERR));
     if (toDest <= nearR || (near && toDest <= nearR + 15)) {
       if (!near) { near = true; hideRoute(); }
-      showPointer(toDest, b, "The place is within GPS error of you, so there's no route to follow. Look around; the arrow shows roughly which way.");
+      showPointer(toDest, b, "Look around. The arrow shows roughly which way.");
       setStatus(`You're at or very near ${dest.name === "Shared location" ? "the place" : dest.name}.`, "done");
       return;
     }
@@ -493,6 +544,7 @@
     const settled = meAcc <= SETTLED || Date.now() - firstFixAt > 20000;
     if (!routes.foot && !routes.car) {
       if (!settled) { setStatus("Waiting for your exact location before showing the route…"); return; }
+      if (alts.foot) showPointer(toDest, b, "The route didn't load. This is the straight way there."); // tried already
       if (Date.now() - lastRouteAt > 8000) { setStatus("Finding the best route…"); getRoute(); }
       return;
     }
@@ -528,15 +580,15 @@
     else if (detour) showPointer(toDest, b, "The route is a long way round. The arrow shows the direct way.");
     else hidePointer();
 
-    let msg = mode === "car" ? "Follow the blue line." : "Follow the yellow line.";
-    if (toDest <= CLOSE) msg = "Almost there. Follow the arrow below.";
+    // The banner on the map says what to do next, so stay quiet unless something is wrong.
     if (rough) setStatus(`Your location is rough (within about ${fmtDist(meAcc)}), so the route may be off. Step outside for a better signal.`, "warn");
-    else setStatus(`${fmtDist(toDest)} away in a straight line. ${msg}`);
+    else if (r) setStatus("");
   }
 
   function hideRoute() {
     clearLines();
-    ["modes", "alts", "detour"].forEach(id => $(id).hidden = true);
+    showTurns(false);
+    ["modes", "alts", "detour", "eta", "turnsBtn"].forEach(id => $(id).hidden = true);
     $("next").classList.remove("on");
     $("steps").innerHTML = "";
   }
@@ -546,7 +598,7 @@
     const b = L.latLngBounds([destLL()]);
     if (me) b.extend(me);
     if (routes[mode]) b.extend(L.latLngBounds(routes[mode].pts));
-    map.fitBounds(b, { padding: [40, 40], maxZoom: 18 });
+    map.fitBounds(b, { paddingTopLeft: [40, $("next").offsetHeight + 50], paddingBottomRight: [70, 45], maxZoom: 18 });
   }
 
   // ---------- buttons ----------
@@ -558,9 +610,13 @@
     if (p.error) return $("codeMsg").textContent = codeError(v, p.error);
     openShop(p, true);
   });
-  $("sampleBtns").innerHTML = PLACES.slice(0, 4).map(p => `<button type="button" data-c="${esc(p.code)}">${esc(p.name)}</button>`).join("");
-  $("sampleBtns").addEventListener("click", e => { const c = e.target.dataset.c; if (c) openPlace(findCode(c), true); });
-  $("changeBtn").addEventListener("click", () => { history.pushState(null, "", location.pathname); showStart(); });
+  $("changeBtn").addEventListener("click", () => { moved = true; history.pushState(null, "", location.pathname); showStart(); });
+  function showTurns(on) {
+    $("turns").hidden = !on;
+    $("turnsBtn").setAttribute("aria-expanded", on);
+    $("turnsBtn").textContent = on ? "Hide turns" : "See all turns";
+  }
+  $("turnsBtn").addEventListener("click", () => showTurns($("turns").hidden));
   $("recenterBtn").addEventListener("click", () => { follow = true; if (me) map.setView(me, 17); });
   $("overviewBtn").addEventListener("click", () => { follow = false; fitAll(); });
   $("modes").addEventListener("click", e => {
@@ -579,7 +635,6 @@
     follow = false; map.setView([loc[1], loc[0]], 18);
   });
 
-  $("boardsLink").hidden = !Profile.ON;
   $("hosts").hidden = !Profile.ON;
 
   function boot() {

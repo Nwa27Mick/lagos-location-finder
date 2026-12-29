@@ -1,13 +1,14 @@
 // The host's form for a business profile.
-//   business.html?c=CODE&n=...   a new business, opened from "Create a place code"
-//   business.html#ID.KEY         the host's private edit link (the part after # is never sent to a server log)
+//   business.html?c=CODE&n=...   a new shop: steps 2 and 3 of "Add my shop"
+//   business.html#ID.KEY         the owner's private edit link (the part after # is never sent to a server log)
+//   business.html?view=code#ID.KEY   opens on the QR code instead of the form
 {
   const $ = id => document.getElementById(id), { esc, DAYS, call } = Profile;
   const PHOTOS = 6, VIDEO_MB = 25, VIDEO_SECONDS = 60, KEY = "lf-businesses";
   const Q = new URLSearchParams(location.search);
-  let id = null, key = null, code = Q.get("c"), gate = Q.get("b") || "", isLive = false, busy = false;
+  let id = null, key = null, code = Q.get("c"), gate = Q.get("b") || "", isLive = false, busy = false, step = 0; // step 2 or 3 while adding a shop, 0 when changing one
   // Each file is { file, size } once stored, or { blob, size } while it waits to be sent. url is for showing it here.
-  let photos = [], video = null, items = [];
+  let photos = [], video = null, logo = null, items = [];
 
   const top = (text, cls = "") => { $("top").textContent = text; $("top").className = `gps ${cls}`; };
   const auth = () => ({ "x-edit-key": key });
@@ -21,7 +22,6 @@
     } catch {}
   }
   function showLink() {
-    $("linkBox").hidden = false;
     $("waEdit").href = `https://wa.me/?text=${encodeURIComponent(`My private link to edit ${$("name").value.trim()} on WalkToShop. Don't share it: ${editLink()}`)}`;
     showShare();
   }
@@ -43,8 +43,27 @@
     $("qr").innerHTML = qr.createSvgTag({ cellSize: 6, margin: 3, scalable: true });
     $("shareCode").textContent = shown();
     $("waShare").href = `https://wa.me/?text=${encodeURIComponent(`See what ${name} sells and get walking directions: ${shopLink()}\n\nOr go to ${new URL("./", location.href).href.replace(/^https?:\/\/|\/$/g, "")} and type the code ${shown()}.`)}`;
-    $("shareBox").hidden = false;
+    $("cardName").textContent = name;
   }
+  // The page shows either the form or the finished code.
+  function view(done) {
+    $("shareBox").hidden = !done; $("form").hidden = done; $("stepBar").hidden = done || !step;
+    $("title").textContent = done ? "My code" : step ? "Add my shop" : "Change my page";
+    scrollTo(0, 0);
+  }
+  function go(n) {
+    step = n;
+    $("about").hidden = n === 3; $("goods").hidden = n === 2;
+    $("stepText").textContent = `Step ${n} of 3`; $("bar3").classList.toggle("on", n === 3);
+    $("save").textContent = n === 2 ? "Next: photos and prices" : n === 3 ? "Finish" : isLive ? "Save changes" : "Send for approval";
+    $("msg").textContent = "";
+    view(false);
+  }
+  $("editMore").addEventListener("click", () => go(0));
+  $("back").addEventListener("click", e => {
+    if (step === 3 && !$("form").hidden) { e.preventDefault(); if (!busy) go(2); }
+    else if (step === 2) { e.preventDefault(); history.length > 1 ? history.back() : location.assign("create.html?business=1"); }
+  });
   $("copyShare").addEventListener("click", e => copy(shopLink(), e.currentTarget));
   $("saveQr").addEventListener("click", () => {
     const n = qr.getModuleCount(), cell = 16, edge = 4, size = (n + edge * 2) * cell, c = document.createElement("canvas"), g = c.getContext("2d");
@@ -114,14 +133,24 @@
     const files = [...e.target.files]; e.target.value = ""; $("msg").textContent = "";
     if (files.length > PHOTOS - photos.length) $("msg").textContent = `Only ${PHOTOS} photos fit, so some were left out.`;
     for (const f of files.slice(0, PHOTOS - photos.length)) {
-      try { photos.push(await shrink(f)); drawPhotos(); drawSign(); } catch (err) { $("msg").textContent = err.message; }
+      try { photos.push(await shrink(f)); drawPhotos(); } catch (err) { $("msg").textContent = err.message; }
     }
   });
   $("videoIn").addEventListener("change", async e => {
     const f = e.target.files[0]; e.target.value = ""; if (!f) return;
     $("msg").textContent = "";
-    try { video = await checkVideo(f); drawVideo(); drawSign(); } catch (err) { $("msg").textContent = err.message; }
+    try { video = await checkVideo(f); drawVideo(); } catch (err) { $("msg").textContent = err.message; }
   });
+
+  function drawLogo() {
+    $("logoNow").innerHTML = logo ? `<img class="logo" src="${esc(logo.url)}" alt="Your logo">` : `<div class="logo" aria-hidden="true">${esc(Profile.initials($("name").value) || "?")}</div>`;
+    $("logoOff").hidden = !logo;
+  }
+  $("logoIn").addEventListener("change", async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    try { logo = await shrink(f); drawLogo(); } catch (err) { $("msg").textContent = err.message; }
+  });
+  $("logoOff").addEventListener("click", () => { if (!busy) { logo = null; drawLogo(); } });
 
   // ---------- price list ----------
   function drawItems() {
@@ -161,16 +190,34 @@
       <label><input type="checkbox" ${hours[n] ? "checked" : ""}> ${DAYS[n]}</label>
       <input type="time" aria-label="${DAYS[n]} opens" value="${hours[n]?.[0] || "09:00"}"> <span>to</span>
       <input type="time" aria-label="${DAYS[n]} closes" value="${hours[n]?.[1] || "18:00"}"></div>`).join("");
-    showDays();
+    drawDays();
+    const open = hours.filter(Boolean), first = open[0] || ["09:00", "18:00"];
+    [$("opens").value, $("closes").value] = first;
+    each(open.some(h => h[0] !== first[0] || h[1] !== first[1]));
   }
   const days = () => [...$("hours").children];
   const showDays = () => days().forEach(d => d.classList.toggle("off", !d.querySelector("[type=checkbox]").checked));
-  $("hours").addEventListener("change", showDays);
-  $("sameHours").addEventListener("click", () => {
-    const on = days().filter(d => !d.classList.contains("off")); if (!on.length) return;
-    const from = on[0].querySelectorAll("[type=time]");
-    on.forEach(d => d.querySelectorAll("[type=time]").forEach((t, i) => { t.value = from[i].value; }));
+  // Most shops keep the same times every day, so the form asks for the days and one pair of times.
+  // The full list, one row a day, is there for the others. It is always what gets saved.
+  const isOn = d => !d.classList.contains("off"), timesOf = d => [...d.querySelectorAll("[type=time]")];
+  function drawDays() {
+    showDays();
+    $("dayBtns").innerHTML = days().map(d => `<button type="button" data-n="${d.dataset.n}" aria-pressed="${isOn(d)}" aria-label="${DAYS[d.dataset.n]}">${DAYS[d.dataset.n].slice(0, 2)}</button>`).join("");
+  }
+  function each(on) {
+    $("hours").hidden = !on; $("oneTime").hidden = on; $("dayBtns").hidden = on;
+    $("eachDay").textContent = on ? "Same times every day" : "Different times on some days";
+  }
+  $("hours").addEventListener("change", drawDays);
+  $("dayBtns").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const c = days().find(d => d.dataset.n === b.dataset.n).querySelector("[type=checkbox]");
+    c.checked = !c.checked; drawDays();
+    $("dayBtns").querySelector(`[data-n="${b.dataset.n}"]`).focus();
   });
+  const sameTimes = () => days().forEach(d => { [$("opens").value, $("closes").value].forEach((v, i) => { timesOf(d)[i].value = v; }); });
+  $("oneTime").addEventListener("change", sameTimes);
+  $("eachDay").addEventListener("click", () => { const on = $("hours").hidden; each(on); if (!on) sameTimes(); });
   function readHours() {
     const out = Array(7).fill(null);
     days().forEach(d => {
@@ -182,65 +229,64 @@
     return out;
   }
 
-  // ---------- signboard ----------
-  $("cat").insertAdjacentHTML("beforeend", Object.entries(Profile.CATEGORIES).map(([k, v]) => `<option value="${k}">${v}</option>`).join(""));
-  function readBoard() {
-    if (!$("boardOn").checked) return null;
-    if (!$("cat").value) throw new Error("Choose what kind of business it is for your signboard.");
-    return { cat: $("cat").value, line: $("line").value };
-  }
-  function drawSign() {
-    const on = $("boardOn").checked;
-    $("boardBox").hidden = !on;
-    if (!on) return;
-    let hours = null;
-    try { hours = readHours(); } catch {} // a time is half typed
-    const list = items.filter(i => i.name.trim()).slice(0, 3).map(i => { try { return { name: i.name, price: price(i.price) }; } catch { return { name: i.name, price: null }; } });
-    $("signPreview").innerHTML = Profile.sign({ name: $("name").value.trim() || "Your business", hours, photos: photos.slice(0, 1).map(p => p.url), video, items: list, board: { cat: $("cat").value, line: $("line").value.trim() } }, url => url);
-    const play = $("signPreview").querySelector("[data-video]");
-    if (play) play.disabled = true; // the video can be played further up
-  }
-  ["input", "change", "click"].forEach(e => $("form").addEventListener(e, drawSign));
-
   // ---------- load and save ----------
+  $("cat").insertAdjacentHTML("beforeend", Object.entries(Profile.CATEGORIES).map(([k, v]) => `<option value="${k}">${v}</option>`).join(""));
+  $("name").addEventListener("change", drawLogo);
+  function checkAbout() {
+    const bad = !$("name").value.trim() ? ["name", "Add the name of your shop."] : $("listed").checked && !$("cat").value ? ["cat", "Choose what kind of shop it is, so customers can find it."]
+      : $("wa").value.trim() && $("wa").value.replace(/\D/g, "").length < 10 ? ["wa", "That WhatsApp number looks too short. Write it like 0803 123 4567."] : null;
+    if (!bad) return;
+    if (step === 3) go(2);
+    $(bad[0]).focus();
+    throw new Error(bad[1]);
+  }
   function fill(p) {
     ["name", "sells", "addr", "note"].forEach(f => { $(f).value = p[f] || ""; });
     items = p.items; if (!items.length) items = [{ name: "", price: "", photo: null }];
-    $("boardOn").checked = !!p.board; $("cat").value = p.board?.cat || ""; $("line").value = p.board?.line || "";
-    drawPhotos(); drawVideo(); drawItems(); drawHours(p.hours); drawSign();
-    $("form").hidden = false;
+    $("listed").checked = !!p.listed; $("cat").value = p.cat || "";
+    $("wa").value = (p.wa || "").replace(/^234(\d{3})(\d{3})(\d{4})$/, "0$1 $2 $3");
+    drawPhotos(); drawVideo(); drawLogo(); drawItems(); drawHours(p.hours);
   }
   $("form").addEventListener("submit", async e => {
     e.preventDefault();
     if (busy) return;
     $("msg").textContent = "";
     const say = t => { $("save").textContent = t; };
+    try { checkAbout(); } catch (err) { $("msg").textContent = err.message; return; }
+    if (step === 2) return go(3);
     busy = true; $("save").disabled = true; say("Saving…");
     try {
       const list = items.filter(i => i.name.trim()).map(i => ({ ...i, price: price(i.price) }));
       if (items.some(i => !i.name.trim() && (String(i.price ?? "").trim() || i.photo))) throw new Error("One line in the price list has no item name.");
-      const text = { code, gate, name: $("name").value, sells: $("sells").value, addr: $("addr").value, note: $("note").value, hours: readHours(), board: readBoard() };
+      const text = { code, gate, name: $("name").value, sells: $("sells").value, addr: $("addr").value, note: $("note").value, hours: readHours(), cat: $("cat").value, wa: $("wa").value, listed: $("listed").checked };
       if (!id) {
         ({ id, key } = await call("/api/shops", { method: "POST", body: { ...text, items: [] } }));
         remember();
         history.replaceState(null, "", `business.html#${id}.${key}`);
       }
-      const files = [...photos, ...list.map(i => i.photo), video].filter(f => f && !f.file);
+      const files = [logo, ...photos, ...list.map(i => i.photo), video].filter(f => f && !f.file);
       for (let i = 0; i < files.length; i++) { say(`Sending file ${i + 1} of ${files.length}…`); await send(files[i]); }
       say("Saving…");
       const { state } = await call(`/api/shops/${id}`, { method: "PUT", headers: auth(), body: {
-        ...text, photos: photos.map(p => p.file), video: video && { file: video.file, size: video.size },
+        ...text, logo: logo?.file || null, photos: photos.map(p => p.file), video: video && { file: video.file, size: video.size },
         items: list.map(i => ({ name: i.name, price: i.price, photo: i.photo?.file || null }))
       } });
       if (state === "live") isLive = true;
       status(state);
       showLink();
-      $("top").scrollIntoView({ behavior: "smooth", block: "center" });
+      const added = step === 3; step = 0;
+      $("about").hidden = $("goods").hidden = false;
+      if (added) {
+        $("doneTitle").textContent = "Your code is ready";
+        $("doneText").textContent = "Customers can walk to you now. Your photos and prices show once we approve them.";
+        $("top").textContent = "";
+        view(true);
+      } else scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) { $("msg").textContent = err.message; }
-    busy = false; $("save").disabled = false; say(isLive ? "Save changes" : "Send for approval");
+    busy = false; $("save").disabled = false; say(step === 3 ? "Finish" : isLive ? "Save changes" : "Send for approval");
   });
   function status(state) {
-    if (state === "live") top(`Your page is live. Customers see it when they open your link, scan your QR code or type your code.${$("boardOn").checked ? " Your signboard is on the public map." : ""}`, "good");
+    if (state === "live") top(`Your page is live. Customers see it when they open your link, scan your QR code or type your code.${$("listed").checked ? " Your sign is on the map." : ""}`, "good");
     else if (state === "pending") top(isLive ? "Saved. New prices and hours show straight away. Your other changes show once they are approved." : "Sent. Customers will see your page once it is approved. Until then, your code goes straight to directions.", "good");
     else if (state === "rejected") top(isLive ? "Your last changes were not approved, so customers still see the earlier version. Edit them and send again." : "Your page was not approved. Check the details, then send it again.", "rough");
     else if (state === "hidden") top("Your page has been taken down. Check the details, then send it for approval again.", "rough");
@@ -257,20 +303,23 @@
         const s = await call(`/api/shops/${id}`, { headers: auth() }), p = s.profile;
         ({ code, isLive } = s); gate = p.gate;
         photos = await Promise.all(p.photos.map(async file => ({ file, url: await stored(file) })));
+        logo = p.logo ? { file: p.logo, url: await stored(p.logo) } : null;
         video = p.video && { ...p.video, url: await stored(p.video.file) };
         p.items = await Promise.all(p.items.map(async i => ({ ...i, photo: i.photo && { file: i.photo, url: await stored(i.photo) } })));
-        history.replaceState(null, "", `business.html#${id}.${key}`);
-        fill(p); status(s.state); showLink();
-        $("save").textContent = isLive ? "Save changes" : "Send for approval";
+        remember();
+        fill(p); go(0); status(s.state); showLink();
+        if (Q.get("view") === "code") { $("doneTitle").textContent = "Your QR code"; $("doneText").textContent = "Print it for your door, or send it to customers."; view(true); }
+        if (Q.get("at") === "listed") { $("listedBox").scrollIntoView({ block: "center" }); $("listed").focus(); }
         return;
       } catch (err) {
         if (location.hash || ![403, 404].includes(err.status)) return top(err.message, "rough");
         id = key = null; // an old note on this phone: start again
       }
     }
-    if (!code) { $("top").innerHTML = 'Pin your place first, then press "Add my business". <a href="create.html">Create a place code</a>'; return; }
-    top(`This page will be shown for place code ${code}. Customers see it before the directions.`);
+    if (!code) { location.replace("create.html?business=1"); return; }
+    top("");
     fill({ name: Q.get("n"), addr: Q.get("a"), note: Q.get("d"), items: [], hours: [null, ...Array(5).fill(["09:00", "18:00"]), null] });
+    go(2);
   }
   addEventListener("hashchange", () => location.reload());
   start();

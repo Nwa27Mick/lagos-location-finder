@@ -5,15 +5,16 @@
 //   draft: what the host last saved
 //   live:  what customers see (empty until the first approval)
 // Prices and opening hours go live as soon as an approved host saves them.
-// The name, description, address, photos and video wait for approval.
+// Everything else (name, description, address, WhatsApp number, photos, video) waits for approval.
 //
-// A signboard ("board") puts the business on the public map. It is there only if the host asked for it
-// and it was approved. The host can take it off again without waiting for anyone.
+// "listed" puts the business on the public map and in the shop search. It is there only if the host asked
+// for it and it was approved. The host can take it off again without waiting for anyone.
+
+import { demo } from "./demo.js";
 
 const MB = 1024 * 1024;
 const MAX = { photo: 2 * MB, video: 25 * MB, files: 40, photos: 6, items: 100, json: 40000 };
 const ABC = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // same alphabet as code.js
-const BOARD_ITEMS = 3; // products shown on a signboard
 const CATEGORIES = ["food", "fashion", "phones", "beauty", "home", "health", "cars", "events", "other"]; // names are in profile.js
 const TYPES = { jpg: "image/jpeg", png: "image/png", webp: "image/webp", mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm" };
 
@@ -70,10 +71,20 @@ const FILE = /^[0-9a-f]{24}\.(jpg|png|webp|mp4|mov|webm)$/;
 const isPhoto = f => FILE.test(f) && /(jpg|png|webp)$/.test(f);
 const isVideo = f => FILE.test(f) && /(mp4|mov|webm)$/.test(f);
 
+// WhatsApp needs the country code: 0803 123 4567 becomes 2348031234567.
+function phone(v) {
+  const t = String(v ?? "").trim(); if (!t) return "";
+  let n = t.replace(/[\s\-().]/g, "").replace(/^\+|^00/, "");
+  if (/^0[789]\d{9}$/.test(n)) n = `234${n.slice(1)}`;
+  if (!/^[1-9]\d{9,14}$/.test(n)) throw new Fail(400, "That WhatsApp number doesn't look right. Write it like 0803 123 4567.");
+  return n;
+}
+
 function cleanProfile(d) {
   const p = {
     name: line(d.name, 60), sells: String(d.sells ?? "").trim().slice(0, 400),
     addr: line(d.addr, 100), note: line(d.note, 100), gate: /^[0-9A-Z]{4}$/i.test(d.gate || "") ? d.gate.toUpperCase() : "",
+    cat: CATEGORIES.includes(d.cat) ? d.cat : "", wa: phone(d.wa), listed: d.listed === true, logo: isPhoto(d.logo) ? d.logo : null,
     photos: (Array.isArray(d.photos) ? d.photos : []).filter(isPhoto).slice(0, MAX.photos),
     video: d.video && isVideo(d.video.file) ? { file: d.video.file, size: Math.max(0, Math.round(+d.video.size) || 0) } : null,
     items: (Array.isArray(d.items) ? d.items : []).slice(0, MAX.items).map(i => ({
@@ -88,16 +99,13 @@ function cleanProfile(d) {
     })
   };
   if (!p.name) throw new Fail(400, "Add the name of the business.");
-  // The names of the first products are kept with the signboard, so a new name on it waits for approval.
-  p.board = d.board && typeof d.board === "object" ? {
-    cat: d.board.cat, line: line(d.board.line, 60), items: p.items.slice(0, BOARD_ITEMS).map(i => i.name)
-  } : null;
-  if (p.board && !CATEGORIES.includes(p.board.cat)) throw new Fail(400, "Choose what kind of business it is for your signboard.");
+  if (p.listed && !p.cat) throw new Fail(400, "Choose what kind of shop it is, so customers can find it.");
   return p;
 }
-const filesIn = p => p ? [...p.photos, ...(p.video ? [p.video.file] : []), ...p.items.map(i => i.photo).filter(Boolean)] : [];
-const checked = p => JSON.stringify([p.name, p.sells, p.addr, p.note, p.gate, p.photos, p.video, p.items.map(i => i.photo).filter(Boolean).sort(),
-  p.board ? [p.board.cat, p.board.line, [...p.board.items].sort()] : null]);
+const filesIn = p => p ? [...(p.logo ? [p.logo] : []), ...p.photos, ...(p.video ? [p.video.file] : []), ...p.items.map(i => i.photo).filter(Boolean)] : [];
+// Profiles saved before the shop search have no cat, wa, logo or listed.
+const checked = p => JSON.stringify([p.name, p.sells, p.addr, p.note, p.gate, p.cat || "", p.wa || "", p.logo || null, !!p.listed,
+  p.photos, p.video, p.items.map(i => i.photo).filter(Boolean).sort()]);
 
 async function getShop(env, id) {
   const s = /^[0-9a-f]{16}$/.test(id || "") && await env.DB.prepare("SELECT * FROM shops WHERE id = ?").bind(id).first();
@@ -127,7 +135,7 @@ async function createShop(request, env) {
   await limit(env.SLOW, request, "create");
   const data = await readJson(request), code = cleanCode(data.code);
   if (!code) throw new Fail(400, "Make a place code first, then add your business.");
-  const profile = cleanProfile({ ...data, photos: [], video: null });
+  const profile = cleanProfile({ ...data, photos: [], video: null, logo: null });
   const id = random(8), key = random(16), now = Date.now();
   await env.DB.prepare("INSERT INTO shops (id, code, key_hash, draft, created, updated) VALUES (?, ?, ?, ?, ?, ?)")
     .bind(id, code, await hash(key), JSON.stringify(profile), now, now).run();
@@ -144,7 +152,7 @@ async function saveShop(request, env, id) {
   let live = shop.live, state = "pending";
   if (live) {
     const approved = new Set(filesIn(live));
-    const next = { ...live, board: draft.board ? live.board || null : null, hours: draft.hours, items: draft.items.map(i => ({ ...i, photo: approved.has(i.photo) ? i.photo : null })) };
+    const next = { ...live, listed: draft.listed && !!live.listed, hours: draft.hours, items: draft.items.map(i => ({ ...i, photo: approved.has(i.photo) ? i.photo : null })) };
     if (checked(next) === checked(draft)) { live = draft; state = "live"; } else live = next;
   }
   const done = await env.DB.prepare("UPDATE shops SET draft = ?, live = ?, state = ?, version = version + 1, updated = ? WHERE id = ? AND version = ?")
@@ -220,16 +228,12 @@ async function shopsAt(env, code) {
   const { results } = await env.DB.prepare("SELECT id, live FROM shops WHERE code = ? AND live IS NOT NULL ORDER BY created LIMIT 20").bind(c).all();
   return json({ shops: results.map(r => ({ id: r.id, ...JSON.parse(r.live) })) });
 }
-// Every approved signboard, for the public map. Shops without one are never listed here.
-async function boards(env) {
-  const { results } = await env.DB.prepare("SELECT id, code, live FROM shops WHERE json_extract(live, '$.board') IS NOT NULL ORDER BY updated DESC LIMIT 500").all();
-  return json({ boards: results.map(r => {
+// Every shop that asked to be on the public map, with what the search needs. Other shops are never listed here.
+async function listed(env) {
+  const { results } = await env.DB.prepare("SELECT id, code, live FROM shops WHERE json_extract(live, '$.listed') = 1 ORDER BY updated DESC LIMIT 500").all();
+  return json({ shops: results.map(r => {
     const p = JSON.parse(r.live);
-    return {
-      id: r.id, code: r.code, name: p.name, addr: p.addr, note: p.note, gate: p.gate, hours: p.hours,
-      photos: p.photos.slice(0, 1), video: p.video, board: { cat: p.board.cat, line: p.board.line },
-      items: p.board.items.map(n => p.items.find(i => i.name === n)).filter(Boolean).map(i => ({ name: i.name, price: i.price }))
-    };
+    return { id: r.id, code: r.code, name: p.name, sells: p.sells, cat: p.cat, hours: p.hours, photo: p.logo || p.photos[0] || null, items: p.items.slice(0, 30).map(i => i.name) };
   }) });
 }
 async function count(request, env, id) {
@@ -269,7 +273,7 @@ async function admin(request, env, id, action) {
     return json({ ok: true });
   }
   if (action === "unlist") { // off the public map; the business page itself stays as it was
-    const off = p => p && JSON.stringify({ ...p, board: null });
+    const off = p => p && JSON.stringify({ ...p, listed: false });
     const done = await env.DB.prepare("UPDATE shops SET draft = ?, live = ?, version = version + 1 WHERE id = ? AND version = ?")
       .bind(off(shop.draft), off(shop.live), id, +body.version || 0).run();
     if (!done.meta.changes) throw new Fail(409, "The host changed this profile since you opened it. Reload and look again.");
@@ -288,10 +292,11 @@ async function admin(request, env, id, action) {
 async function route(request, env) {
   const url = new URL(request.url), [top, kind, id, action] = url.pathname.slice(1).split("/"), m = request.method;
   if (top !== "api" && top !== "media") throw new Fail(404, "Not found");
+  if (!env.DB) return demo(url, m); // a preview of a draft has no storage: show sample shops
   await setUp(env);
   if (top === "media" && m === "GET") return media(request, env, kind, id || "");
   if (kind === "admin") return admin(request, env, id, action);
-  if (kind === "boards" && !id && m === "GET") return boards(env);
+  if (kind === "listed" && !id && m === "GET") return listed(env);
   if (kind === "shops") {
     if (!id && m === "GET") return shopsAt(env, url.searchParams.get("code"));
     if (!id && m === "POST") return createShop(request, env);

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Scan a QR code · WalkToShop</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#cdefd6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 34 34%22%3E%3Cpath d=%22M17 2C10.4 2 5 7.2 5 13.6 5 22.4 17 32 17 32s12-9.6 12-18.4C29 7.2 23.6 2 17 2z%22 fill=%22%230b6b43%22/%3E%3Ccircle cx=%2217%22 cy=%2213.5%22 r=%225%22 fill=%22%23fff%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app scan">
+  <div class="bar"><a class="back" href="./" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Scan QR code</h1></div>
+  <main class="cam">
+    <video id="cam" playsinline muted></video>
+    <div class="frame" id="frame"><svg viewBox="0 0 270 270" aria-hidden="true"><path d="M4 60V24A20 20 0 0 1 24 4h36M210 4h36a20 20 0 0 1 20 20v36M266 210v36a20 20 0 0 1-20 20h-36M60 266H24a20 20 0 0 1-20-20v-36"/></svg></div>
+    <p id="say" role="status">Starting your camera… If your phone asks, tap Allow.</p>
+  </main>
+  <div class="scanfoot"><a class="big" href="./#code">Type the code instead</a></div>
+</div>
+<script src="places.js"></script>
+<script src="code.js"></script>
+<script src="scan.js"></script>
+</body>
+</html>

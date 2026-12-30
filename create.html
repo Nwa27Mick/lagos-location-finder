@@ -2,72 +2,71 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Create a place code · WalkToShop</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Make a place code · WalkToShop</title>
 <meta name="description" content="Hosting an event or running a shop in Lagos? Pin your exact spot and get a code, link and QR code your guests can use to walk straight to you.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;700;800&display=swap">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 34 34%22%3E%3Cpath d=%22M17 2C10.4 2 5 7.2 5 13.6 5 22.4 17 32 17 32s12-9.6 12-18.4C29 7.2 23.6 2 17 2z%22 fill=%22%23f7c600%22 stroke=%22%23111%22 stroke-width=%222%22/%3E%3C/svg%3E">
+<meta name="theme-color" content="#cdefd6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 34 34%22%3E%3Cpath d=%22M17 2C10.4 2 5 7.2 5 13.6 5 22.4 17 32 17 32s12-9.6 12-18.4C29 7.2 23.6 2 17 2z%22 fill=%22%230b6b43%22/%3E%3Ccircle cx=%2217%22 cy=%2213.5%22 r=%225%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="hostpage">
 <div class="happ">
-  <header>
-    <svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 2C10.4 2 5 7.2 5 13.6 5 22.4 17 32 17 32s12-9.6 12-18.4C29 7.2 23.6 2 17 2z" fill="#111"/><circle cx="17" cy="13.5" r="5" fill="#f7c600"/></svg>
-    <h1 id="title">Create a place code</h1>
-    <a href="./">Find a place</a>
-  </header>
-
-  <!-- search: Lagos only for now -->
-  <div class="hsearch">
-    <span class="chip" title="WalkToShop works in Lagos State for now">Lagos, Nigeria</span>
-    <form id="searchForm" autocomplete="off" role="search">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
-      <input id="q" type="search" aria-label="Search the event centre, street or area" placeholder="Search event centre, street or area">
-    </form>
-    <div id="sugs" role="listbox" hidden></div>
-  </div>
+  <header class="bar"><a class="back" href="my.html" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1 id="title">Make a place code</h1></header>
+  <div class="steps" id="stepBar" hidden><p>Step 1 of 3</p><div aria-hidden="true"><i class="on"></i><i></i><i></i></div></div>
 
   <!-- map with a pin fixed in the middle: move the map under it -->
   <div class="hmap">
     <div id="map"></div>
+    <!-- search: Lagos only for now -->
+    <div class="hsearch">
+      <form id="searchForm" autocomplete="off" role="search">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 21 21"/></svg>
+        <input id="q" type="search" enterkeyhint="search" aria-label="Search a street, area or building in Lagos" placeholder="Search street or area in Lagos">
+      </form>
+      <div id="sugs" role="listbox" hidden></div>
+    </div>
     <div id="cpin" class="cpin" aria-hidden="true">
       <div class="bubble"><small id="bLabel">Pin is on</small><b id="bStreet">Move the map to place the pin</b><span id="bDist"></span></div>
       <svg class="cpin-shape" viewBox="0 0 34 44"><path d="M17 1C8.2 1 1 8 1 16.6 1 28.4 17 43 17 43s16-14.6 16-26.4C33 8 25.8 1 17 1z"/><circle cx="17" cy="16.5" r="6" fill="#fff"/></svg>
       <div class="cpin-dot"></div>
     </div>
-    <button type="button" id="locBtn" class="locbtn" aria-label="Go to my location" title="Go to my location">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 21 3l-8 18-2-8z" fill="currentColor"/></svg>
-    </button>
+    <button type="button" id="locBtn" class="mapbtn" aria-label="Go to my location" title="Go to my location"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 21 3l-8 18-2-8z"/></svg></button>
   </div>
 
   <div class="hsheet">
     <!-- step 1: choose the spot -->
     <section id="s1">
       <p id="helperIntro" class="okbox" hidden></p>
-      <p id="bizIntro" class="okbox" hidden><b>Step 1 of 2: pin your shop.</b> Put the pin on your gate or door, so customers are led to the right place. Your photos, prices and hours come next.</p>
+      <h2 class="title" id="pinTitle">Put the pin on the gate or door</h2>
+      <p id="pinHelp">Move the map until the pin is right.</p>
       <p id="gpsLine" class="gps">Finding you… If your phone asks, tap Allow.</p>
-      <h2 class="h">Move the map so the pin is on the gate or building</h2>
-      <button class="go wide" id="useBtn" type="button">Use this spot</button>
-      <p class="small" id="useMsg"></p>
+      <button class="big go" id="useBtn" type="button">Use this spot</button>
+      <p class="small" id="useMsg" role="alert"></p>
+      <div id="farBox" class="warnbox" hidden>
+        <p id="farText"></p>
+        <div class="row"><button class="go" id="farOk" type="button">Yes, the pin is right</button><button class="ghost" id="farMove" type="button">Move the pin</button></div>
+      </div>
 
       <details id="awayBox">
-        <summary>Not at the venue?</summary>
-        <p class="small">Search the event centre or street above, then move the map onto the building. Or:</p>
+        <summary id="awayTitle">I'm not at the place now</summary>
+        <p>Search the street or building on the map, then move the map until the pin is on it. Or:</p>
         <h3 class="h3">Ask someone who is there</h3>
-        <p class="small">Send them a link. They open it at the venue, press "Use this spot", and send you back the code. This gives the most accurate pin.</p>
+        <p class="small">Send them a link. They open it at the place, press "Use this spot", and send you back the code. This gives the most accurate pin.</p>
         <label for="askPlace">Name of the place</label>
         <input id="askPlace" placeholder="e.g. Ada's 30th birthday hall" maxlength="60">
         <label for="askMe">Your name (so they know who's asking)</label>
         <input id="askMe" placeholder="e.g. Michael" maxlength="40">
-        <div class="acts left" style="margin-top:10px">
+        <div class="row">
           <a class="btn wa" id="askWa" target="_blank" rel="noopener">Send on WhatsApp</a>
           <button class="ghost" type="button" id="askCopy">Copy message</button>
         </div>
-        <h3 class="h3">Paste a location</h3>
+        <h3 class="h3">Paste a location or a place code</h3>
         <form id="pasteForm" class="inline">
-          <input id="pasteInput" aria-label="Coordinates or Google Maps link" placeholder="6.4489, 3.3965 or a Maps link">
-          <button class="ghost" type="submit">Go</button>
+          <input id="pasteInput" aria-label="Place code, coordinates or Google Maps link" placeholder="9GY6-TCY9 or a Maps link">
+          <button class="go" type="submit">Go</button>
         </form>
         <p class="small" id="pasteMsg"></p>
       </details>
@@ -106,7 +105,7 @@
           <button class="ghost" type="button" id="previewBtn">Show the guest's route</button>
           <p class="small" id="c3"></p></div>
         <div class="chk"><b>4. Street and photo</b><p class="small">Check the street name shown above, look at the pin on the satellite photo, or tap "See the street".</p></div>
-        <button class="go wide" type="button" id="okBtn">Yes, this is my place</button>
+        <button class="big go" type="button" id="okBtn">Yes, this is my place</button>
       </div>
       <p id="checkedLine" class="okbox" hidden>Pin checked. <button class="ghost" type="button" id="recheckBtn">Check again</button></p>
 
@@ -149,16 +148,20 @@
   // "Ask someone at the venue" links open this page in helper mode
   const Q = new URLSearchParams(location.search);
   const helper = Q.has("ask");
-  // "Add my business" on the home page: pin the shop here, then go straight to the business form
+  // "Add my shop": pin the shop here, then go straight to the shop form
   const biz = Q.has("business") && !helper && Profile.ON;
   if (biz) {
-    $("title").textContent = "Add my business";
-    $("bizIntro").hidden = false;
-    $("okBtn").textContent = "Yes, this is my shop. Next";
+    $("title").textContent = "Add my shop";
+    $("stepBar").hidden = false;
+    $("pinTitle").textContent = "Put the pin on your door";
+    $("useBtn").textContent = "This is my door";
+    $("awayTitle").textContent = "I'm not at my shop now";
+    $("askPlace").placeholder = "e.g. Mama Tola Fabrics";
   }
   if (helper) {
     const who = Q.get("ask"), place = Q.get("n") || "";
     $("title").textContent = "Share a location";
+    $("askPlace").value = place;
     $("helperIntro").hidden = false;
     $("helperIntro").textContent = `${who || "Someone"} asked you to share the exact location${place ? ` of ${place}` : ""}. Stand at the gate or entrance, line the pin up with it, then press "Use this spot".`;
     $("pName").value = place;
@@ -167,8 +170,7 @@
 
   // ---------- map ----------
   const map = L.map("map", { zoomControl: false }).setView(LAGOS, 12);
-  L.control.zoom({ position: "topleft" }).addTo(map);
-  addMapLayers(map, true); // satellite photos by default here, so the host can see the buildings
+  addMapLayers(map, true, "bottomleft"); // satellite photos by default here, so the host can see the buildings
   const pinIcon = L.divIcon({ className: "", html: '<div class="pin new"></div>', iconSize: [30, 30], iconAnchor: [15, 30] });
   const gateIcon = L.divIcon({ className: "", html: '<div class="gate">IN</div>', iconSize: [34, 34], iconAnchor: [17, 17] });
   let mode = "spot";         // "spot": choosing the place, "gate": choosing the entrance, "done": details
@@ -310,11 +312,12 @@
   }
   $("pasteForm").addEventListener("submit", e => {
     e.preventDefault();
-    const c = parseCoords($("pasteInput").value);
-    if (!c) { $("pasteMsg").textContent = "Couldn't find a location in that. Paste two numbers like 6.4489, 3.3965, or a long Google Maps link."; return; }
+    const text = $("pasteInput").value, own = PlaceCode.decode(text.match(/[?&]c=([\w-]+)/)?.[1] || text);
+    const c = own.error ? parseCoords(text) : [own.lat, own.lng];
+    if (!c) { $("pasteMsg").textContent = "Couldn't find a location in that. Paste a place code like 9GY6-TCY9, two numbers like 6.4489, 3.3965, or a long Google Maps link."; return; }
     if (!PlaceCode.inLagos(c[0], c[1])) { $("pasteMsg").textContent = "That location is outside Lagos State."; return; }
     userMoved = true; map.setView(c, 19);
-    $("pasteMsg").textContent = "Done. Check the pin is on the building, then press \"Use this spot\".";
+    $("pasteMsg").textContent = `Done. Check the pin is on the building, then press "${$("useBtn").textContent}".`;
     scrollTo({ top: 0, behavior: "smooth" });
   });
 
@@ -336,8 +339,26 @@
     if (map.getZoom() < 16) { $(errEl).textContent = "Zoom in closer so the pin is exactly on the building."; return null; }
     return c;
   }
+  // The shop form needs only the spot and its address. A pin far from the phone gets one question first.
+  async function toShopForm(c) {
+    $("useBtn").disabled = true;
+    let addr = street && streetFor && dist(streetFor, c) < 15 ? street : "";
+    if (!addr || addr === "Street name not on the map") { spot = c; await addrFor(c); addr = $("pAddr").value; }
+    $("useBtn").disabled = false;
+    location.href = `business.html?${new URLSearchParams({ c: PlaceCode.encode(c.lat, c.lng), ...(addr && { a: addr }) })}`;
+  }
+  $("farMove").addEventListener("click", () => { $("farBox").hidden = true; });
+  $("farOk").addEventListener("click", () => { const c = centreOk("useMsg"); if (c) toShopForm(c); });
   $("useBtn").addEventListener("click", () => {
     const c = centreOk("useMsg"); if (!c) return;
+    $("useMsg").textContent = "";
+    if (biz) {
+      const d = me ? dist(me, c) : 0;
+      if (d <= Math.max(60, meAcc + 45)) return toShopForm(c);
+      $("farText").textContent = `The pin is ${fmtDist(d)} from where you are now. Is it on your shop's door?`;
+      $("farBox").hidden = false;
+      return $("farOk").focus();
+    }
     spot = c;
     if (spotMarker) spotMarker.setLatLng(c); else spotMarker = L.marker(c, { icon: pinIcon, interactive: false }).addTo(map);
     pinFromGps = !!me && !userMoved && dist(me, c) < 5; // pin came straight from the phone's own location
@@ -384,7 +405,6 @@
   }
   $("okBtn").addEventListener("click", () => {
     checked = true; stopGps(); showChecked(); update();
-    if (biz && cur) { location.href = `business.html${cur.link.slice(cur.link.indexOf("?"))}`; return; }
     $("pName").scrollIntoView({ behavior: "smooth", block: "center" });
   });
   $("recheckBtn").addEventListener("click", () => { checked = false; startGps(); showChecked(); check1(); update(); });
@@ -462,8 +482,8 @@
       const pts = r.geometry.coordinates.map(c => [c[1], c[0]]);
       const end = pts[pts.length - 1];
       preview = L.layerGroup([
-        L.polyline(pts, { color: "#111", weight: 7, opacity: .55, interactive: false }),
-        L.polyline(pts, { color: "#f7c600", weight: 4, opacity: .9, interactive: false }),
+        L.polyline(pts, { color: "#fff", weight: 11, opacity: .95, interactive: false }),
+        L.polyline(pts, { color: "#0d8f52", weight: 6, opacity: 1, interactive: false }),
         L.circleMarker(pts[0], { radius: 7, color: "#fff", weight: 2, fillColor: "#0a5cff", fillOpacity: 1 }).bindTooltip("Guest starts here", { permanent: true, direction: "left" })
       ]).addTo(map);
       const gap = dist({ lat: end[0], lng: end[1] }, to);
@@ -535,7 +555,7 @@
       <div>
         <p>${helper ? "Send this back" : "Your place code"}</p>
         <div class="bigcode">${code}</div>
-        <div class="acts left">
+        <div class="acts">
           <a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Share on WhatsApp</a>
           <button class="ghost" type="button" data-act="msg">Copy message</button>
           <button class="ghost" type="button" data-act="code">Copy code</button>
@@ -545,8 +565,8 @@
         </div>
         <label for="msgBox">Message to send</label>
         <textarea id="msgBox" rows="5" readonly>${esc(msg)}</textarea>
-        ${Profile.ON && !helper ? `<div class="okbox"><p><b>Is this a business?</b> Show customers your photos, video, prices and opening hours before they set off.</p>
-          <a class="btn sv" href="business.html${esc(link.slice(link.indexOf("?")))}">Add my business</a></div>` : ""}
+        ${Profile.ON && !helper ? `<div class="okbox"><p><b>Is this a shop?</b> Show customers your photos, prices and opening hours before they set off.</p>
+          <a class="btn sv" href="business.html${esc(link.slice(link.indexOf("?")))}">Add my shop</a></div>` : ""}
         <p class="small">Sending the link or QR code shows guests the name, address and entrance too. A typed code only gives the spot.</p>
       </div>
     </div>`;

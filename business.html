@@ -2,74 +2,88 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>My shop · WalkToShop</title>
 <meta name="robots" content="noindex">
-<title>Your business · WalkToShop</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;700;800&display=swap">
+<meta name="theme-color" content="#cdefd6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 34 34%22%3E%3Cpath d=%22M17 2C10.4 2 5 7.2 5 13.6 5 22.4 17 32 17 32s12-9.6 12-18.4C29 7.2 23.6 2 17 2z%22 fill=%22%230b6b43%22/%3E%3Ccircle cx=%2217%22 cy=%2213.5%22 r=%225%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="hostpage">
-<header>
-  <svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 2C10.4 2 5 7.2 5 13.6 5 22.4 17 32 17 32s12-9.6 12-18.4C29 7.2 23.6 2 17 2z" fill="#111"/><circle cx="17" cy="13.5" r="5" fill="#f7c600"/></svg>
-  <h1>Your business</h1>
-  <a href="create.html">Place codes</a>
-</header>
+<header class="bar"><a class="back" id="back" href="my.html" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1 id="title">My shop</h1></header>
+<div class="steps" id="stepBar" hidden><p id="stepText">Step 2 of 3</p><div aria-hidden="true"><i class="on"></i><i class="on"></i><i id="bar3"></i></div></div>
 <main class="hsheet biz">
   <p id="top" class="gps" role="status">Loading…</p>
-  <form id="form" hidden>
-    <label for="name">Business name</label>
-    <input id="name" maxlength="60" required placeholder="e.g. Mama Tola Fabrics">
-    <label for="sells">What you sell</label>
-    <textarea id="sells" rows="3" maxlength="400" placeholder="e.g. Ankara, lace and aso-oke. We also sew."></textarea>
-    <label for="addr">Address customers will see</label>
-    <input id="addr" maxlength="100" placeholder="e.g. 12 Allen Avenue, Ikeja">
-    <label for="note">Extra directions at the spot (optional)</label>
-    <input id="note" maxlength="100" placeholder="e.g. Blue gate, 2nd floor">
 
-    <h2 class="h">Photos</h2>
-    <p class="small">Up to 6. Your phone makes them smaller before sending, to save your data.</p>
-    <div id="photos" class="thumbs"></div>
-    <label class="pick" id="photoPick">+ Add photos<input id="photoIn" type="file" accept="image/*" multiple></label>
-
-    <h2 class="h">Video</h2>
-    <p class="small">One video, up to 60 seconds and 25 MB. If yours is too big, send it to yourself on WhatsApp and use that copy, which is smaller.</p>
-    <div id="video"></div>
-    <label class="pick" id="videoPick">+ Add a video<input id="videoIn" type="file" accept="video/*"></label>
-
-    <h2 class="h">Price list</h2>
-    <p class="small">Prices are in naira. Leave the price empty to show "Ask for price".</p>
-    <div id="items"></div>
-    <button type="button" class="ghost" id="addItem">+ Add another item</button>
-
-    <h2 class="h">Opening hours</h2>
-    <p class="small">Tick the days you open.</p>
-    <div id="hours"></div>
-    <button type="button" class="ghost" id="sameHours">Use the first open day's times for all open days</button>
-
-    <p id="msg" role="alert"></p>
-    <button class="go wide" id="save" type="submit">Send for approval</button>
-  </form>
-
-  <section id="shareBox" class="okbox" hidden>
-    <h2 class="h">Send customers to your shop</h2>
-    <p>Share the link, print the QR code, or tell people your place code.</p>
+  <section id="shareBox" hidden>
+    <h2 class="title" id="doneTitle">Your code is ready</h2>
+    <p id="doneText"></p>
     <div class="card">
+      <h3 id="cardName"></h3>
       <div class="qr" id="qr"></div>
-      <div class="code big" id="shareCode"></div>
+      <div class="code" id="shareCode"></div>
     </div>
-    <div class="acts left">
-      <a class="btn wa" id="waShare" target="_blank" rel="noopener">Share on WhatsApp</a>
-      <button type="button" id="copyShare">Copy link</button>
-      <button type="button" id="saveQr">Save QR picture</button>
+    <p><a class="big wa" id="waShare" target="_blank" rel="noopener">Send on WhatsApp</a></p>
+    <div class="two"><button type="button" class="big ghost" id="saveQr">Save QR picture</button><button type="button" class="big ghost" id="copyShare">Copy link</button></div>
+    <div class="okbox" id="linkBox">
+      <p><b>Keep your private edit link.</b> You need it to change your page from another phone. Don't share it with customers: anyone who has it can change your page.</p>
+      <div class="row"><a class="btn sv" id="waEdit" target="_blank" rel="noopener">Save it in my WhatsApp</a><button type="button" class="ghost" id="copyEdit">Copy it</button></div>
     </div>
+    <p><button type="button" class="textlink" id="editMore">Change my page</button></p>
   </section>
 
-  <section id="linkBox" class="okbox" hidden>
-    <h2 class="h">Keep your private edit link</h2>
-    <p>Use it to change your prices, hours or photos later. Anyone with this link can change your page, so don't share it with customers.</p>
-    <button type="button" class="go" id="copyEdit">Copy my edit link</button>
-    <a class="btn sv" id="waEdit" target="_blank" rel="noopener">Save it in my WhatsApp</a>
-  </section>
+  <form id="form" novalidate hidden>
+    <div id="about">
+      <h2 class="title">Tell customers about your shop</h2>
+      <label for="name">Shop name</label>
+      <input id="name" maxlength="60" placeholder="e.g. Mama Tola Fabrics">
+      <label for="cat">What kind of shop?</label>
+      <select id="cat"><option value="">Choose one</option></select>
+      <label class="tick" id="listedBox"><input type="checkbox" id="listed"><span><b>Put my sign on the map</b>People can search and find your shop. Anyone will see your name, photos, prices and exactly where you are. If you sell from home, that means your home. You can take it off at any time.</span></label>
+      <label for="sells">What do you sell?</label>
+      <textarea id="sells" rows="2" maxlength="400" placeholder="e.g. Ankara, lace and aso-oke. We also sew."></textarea>
+      <label for="wa">WhatsApp number (optional)</label>
+      <input id="wa" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="e.g. 0803 123 4567">
+      <p class="small">Customers can message you from your page. Everyone who opens it can see the number.</p>
+      <label for="addr">Address</label>
+      <input id="addr" maxlength="100" placeholder="e.g. 12 Allen Avenue, Ikeja">
+      <p class="small">Add the house number, or fix it if it's wrong.</p>
+      <label for="note">How do they find your door? (optional)</label>
+      <input id="note" maxlength="100" placeholder="e.g. Blue gate, 2nd floor">
+      <p id="aboutMsg" role="alert"></p>
+    </div>
+
+    <div id="goods">
+      <h2 class="title">Show what you sell</h2>
+      <h3 class="h">Photos</h3>
+      <p class="small">Up to 6. The first one is the big picture at the top of your page.</p>
+      <div id="photos" class="thumbs"></div>
+      <label class="pick" id="photoPick">Add photos<input id="photoIn" type="file" accept="image/*" multiple></label>
+
+      <h3 class="h">Logo (optional)</h3>
+      <div class="logopick"><div id="logoNow"></div><label class="btn">Choose a picture<input id="logoIn" class="sr" type="file" accept="image/*"></label><button type="button" class="ghost" id="logoOff" hidden>Remove</button></div>
+
+      <h3 class="h">Video (optional)</h3>
+      <p class="small">One, up to 60 seconds and 25 MB. If yours is too big, send it to yourself on WhatsApp and use that copy.</p>
+      <div id="video"></div>
+      <label class="pick" id="videoPick">Add a video<input id="videoIn" type="file" accept="video/*"></label>
+
+      <h3 class="h">Prices in naira</h3>
+      <p class="small">Leave a price empty to show "Ask for price".</p>
+      <div id="items"></div>
+      <button type="button" class="textlink" id="addItem">Add another item</button>
+
+      <h3 class="h">Days you open</h3>
+      <div class="days" id="dayBtns"></div>
+      <div id="oneTime" class="two"><div><label for="opens">Opens</label><input type="time" id="opens"></div><div><label for="closes">Closes</label><input type="time" id="closes"></div></div>
+      <button type="button" class="textlink" id="eachDay">Different times on some days</button>
+      <div id="hours" hidden></div>
+    </div>
+
+    <div class="stickyfoot"><p id="msg" role="alert"></p><button class="big go" id="save" type="submit">Next: photos and prices</button></div>
+  </form>
 </main>
 <script src="vendor/qrcode.js"></script>
 <script src="profile.js"></script>

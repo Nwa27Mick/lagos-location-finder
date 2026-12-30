@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Approve businesses · WalkToShop</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="hostpage">
-<header><h1>Approve businesses</h1><a href="./">Site</a></header>
+<header class="bar"><a class="back" href="./" aria-label="Back to the site"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Approve shops</h1></header>
 <main class="hsheet biz">
   <form id="login"><label for="pw">Approval password</label><input id="pw" type="password" autocomplete="current-password" required>
-    <button class="go wide" type="submit">Open</button></form>
+    <button class="big go" type="submit">Open</button></form>
   <p id="msg" role="alert"></p>
   <div id="list"></div>
 </main>
@@ -32,7 +32,7 @@
     $("login").hidden = true;
     const wait = shops.filter(s => s.state === "pending").length;
     $("list").innerHTML = `<p><b>${wait} waiting</b> · ${shops.filter(s => s.live).length} live</p>` + shops.map((s, i) => `<details class="shopcard" data-i="${i}" ${s.state === "pending" ? "open" : ""}>
-      <summary><b>${esc(s.draft.name)}</b> <span>${STATE[s.state] || esc(s.state)}${s.live && s.state !== "live" ? " · earlier version is live" : ""}${s.reports.length ? ` · ${s.reports.length} report${s.reports.length > 1 ? "s" : ""}` : ""}</span></summary>
+      <summary><b>${esc(s.draft.name)}</b> <span>${STATE[s.state] || esc(s.state)}${s.live && s.state !== "live" ? " · earlier version is live" : ""}${s.live?.listed ? " · sign is on the map" : s.draft.listed ? " · wants a sign on the map" : ""}${s.reports.length ? ` · ${s.reports.length} report${s.reports.length > 1 ? "s" : ""}` : ""}</span></summary>
       <p class="small">Code ${esc(s.code.slice(0, 4))}-${esc(s.code.slice(4))} · <a href="./?c=${esc(s.code)}&go=1" target="_blank" rel="noopener">See the place on the map</a> · Opened ${s.opens} times · Directions ${s.directions} times</p>
       ${s.reports.length ? `<div class="warnbox"><b>Reports</b><ul>${s.reports.map(r => `<li>${esc(r.reason)} <span class="small">${new Date(r.at).toLocaleDateString("en-NG")}</span></li>`).join("")}</ul><button type="button" class="ghost" data-act="clear">Clear reports</button></div>` : ""}
       <div class="preview"></div>
@@ -40,6 +40,7 @@
         ${s.state !== "live" ? '<button type="button" class="go" data-act="approve">Approve</button>' : ""}
         ${s.state === "pending" ? '<button type="button" class="ghost" data-act="reject">Don\'t approve</button>' : ""}
         ${s.live ? '<button type="button" class="ghost" data-act="hide">Take down</button>' : ""}
+        ${s.live?.listed || s.draft.listed ? `<button type="button" class="ghost" data-act="unlist">${s.live?.listed ? "Take off the map only" : "Say no to the map only"}</button>` : ""}
         <button type="button" class="ghost" data-act="newlink">New edit link</button>
       </div><p class="small" role="status"></p></details>`).join("");
     document.querySelectorAll(".shopcard").forEach(d => { if (d.open) preview(d); d.addEventListener("toggle", () => d.open && preview(d)); });
@@ -48,7 +49,8 @@
   async function preview(card) {
     const s = shops[+card.dataset.i], box = card.querySelector(".preview");
     if (box.innerHTML) return;
-    box.innerHTML = Profile.html({ id: s.id, ...s.draft }, f => `#${f}`);
+    box.innerHTML = `<p>${s.draft.listed ? "<b>Wants a sign on the public map.</b> Anyone will be able to search for it and see where it is." : "Not on the public map."}${s.draft.wa ? ` WhatsApp: +${esc(s.draft.wa)}` : ""}</p>${Profile.html({ id: s.id, ...s.draft }, f => `#${f}`)}`;
+    box.querySelectorAll(".pacts").forEach(p => p.remove()); // those buttons are for customers
     const get = async f => { const r = await fetch(`/media/${s.id}/${f}`, { headers: auth() }); return r.ok ? URL.createObjectURL(await r.blob()) : ""; };
     box.querySelectorAll("img").forEach(async i => { i.src = await get(i.getAttribute("src").slice(1)); });
     const b = box.querySelector("[data-video]");

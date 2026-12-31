@@ -18,7 +18,7 @@
   }
   function found(text) {
     const to = target(text);
-    if (!to) { if (Date.now() - told > 2500) { told = Date.now(); say("That QR code isn't from WalkToShop. Try the one from the shop."); } return; }
+    if (!to) { if (Date.now() - told > 2500) { told = Date.now(); say("That QR code isn't from WalkToShop. Try the one from the store."); } return; }
     done = true; stop(); say("Got it. Opening…");
     location.replace(to);
   }
@@ -53,7 +53,7 @@
     v.srcObject = stream;
     let read;
     try { await v.play(); read = await reader(); } catch { stop(); return say("The scanner didn't load. Check your internet and open this page again, or type the code."); }
-    say("Point your camera at the shop's QR code. It opens by itself.");
+    say("Point your camera at the store's QR code. It opens by itself.");
     const mine = stream;
     while (stream === mine && !done) {
       if (v.readyState >= 2) { try { const t = await read(v); if (t && !done) found(t); } catch {} }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Make a place code · WalkToShop</title>
-<meta name="description" content="Hosting an event or running a shop in Lagos? Pin your exact spot and get a code, link and QR code your guests can use to walk straight to you.">
+<meta name="description" content="Hosting an event or running a store in Lagos? Pin your exact spot and get a code, link and QR code your guests can use to walk straight to you.">
 <meta name="theme-color" content="#cdefd6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap">
@@ -14,8 +14,7 @@
 </head>
 <body class="hostpage">
 <div class="happ">
-  <header class="bar"><a class="back" href="my.html" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1 id="title">Make a place code</h1></header>
-  <div class="steps" id="stepBar" hidden><p>Step 1 of 3</p><div aria-hidden="true"><i class="on"></i><i></i><i></i></div></div>
+  <header class="bar"><a class="back" href="./" id="back" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1 id="title">Event code</h1><button type="button" class="menubtn" data-menu aria-label="Menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></header>
 
   <!-- map with a pin fixed in the middle: move the map under it -->
   <div class="hmap">
@@ -133,6 +132,7 @@
 <script src="maplayers.js"></script>
 <script src="search.js"></script>
 <script src="profile.js"></script>
+<script src="menu.js"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -148,14 +148,13 @@
   // "Ask someone at the venue" links open this page in helper mode
   const Q = new URLSearchParams(location.search);
   const helper = Q.has("ask");
-  // "Add my shop": pin the shop here, then go straight to the shop form
+  // "Locate store": pin the store here, then get its QR code
   const biz = Q.has("business") && !helper && Profile.ON;
   if (biz) {
-    $("title").textContent = "Add my shop";
-    $("stepBar").hidden = false;
-    $("pinTitle").textContent = "Put the pin on your door";
-    $("useBtn").textContent = "This is my door";
-    $("awayTitle").textContent = "I'm not at my shop now";
+    $("title").textContent = "Locate store"; $("back").href = "my.html";
+    $("pinTitle").textContent = "Put the pin on your store's door";
+    $("useBtn").textContent = "This is my store";
+    $("awayTitle").textContent = "I'm not at my store now";
     $("askPlace").placeholder = "e.g. Mama Tola Fabrics";
   }
   if (helper) {
@@ -339,13 +338,15 @@
     if (map.getZoom() < 16) { $(errEl).textContent = "Zoom in closer so the pin is exactly on the building."; return null; }
     return c;
   }
-  // The shop form needs only the spot and its address. A pin far from the phone gets one question first.
+  // The store needs only the spot and its address. A pin far from the phone gets one question first.
   async function toShopForm(c) {
     $("useBtn").disabled = true;
     let addr = street && streetFor && dist(streetFor, c) < 15 ? street : "";
     if (!addr || addr === "Street name not on the map") { spot = c; await addrFor(c); addr = $("pAddr").value; }
     $("useBtn").disabled = false;
-    location.href = `business.html?${new URLSearchParams({ c: PlaceCode.encode(c.lat, c.lng), ...(addr && { a: addr }) })}`;
+    const at = { c: PlaceCode.encode(c.lat, c.lng), ...(addr && { a: addr }) };
+    try { localStorage.setItem("w2s-located", JSON.stringify(at)); } catch {} // so "My store" remembers it before there is a profile
+    location.href = `business.html?${new URLSearchParams({ ...at, view: "code", new: 1 })}`;
   }
   $("farMove").addEventListener("click", () => { $("farBox").hidden = true; });
   $("farOk").addEventListener("click", () => { const c = centreOk("useMsg"); if (c) toShopForm(c); });
@@ -355,7 +356,7 @@
     if (biz) {
       const d = me ? dist(me, c) : 0;
       if (d <= Math.max(60, meAcc + 45)) return toShopForm(c);
-      $("farText").textContent = `The pin is ${fmtDist(d)} from where you are now. Is it on your shop's door?`;
+      $("farText").textContent = `The pin is ${fmtDist(d)} from where you are now. Is it on your store's door?`;
       $("farBox").hidden = false;
       return $("farOk").focus();
     }
@@ -565,8 +566,8 @@
         </div>
         <label for="msgBox">Message to send</label>
         <textarea id="msgBox" rows="5" readonly>${esc(msg)}</textarea>
-        ${Profile.ON && !helper ? `<div class="okbox"><p><b>Is this a shop?</b> Show customers your photos, prices and opening hours before they set off.</p>
-          <a class="btn sv" href="business.html${esc(link.slice(link.indexOf("?")))}">Add my shop</a></div>` : ""}
+        ${Profile.ON && !helper ? `<div class="okbox"><p><b>Is this a store?</b> Show customers your photos, prices and opening hours before they set off.</p>
+          <a class="btn sv" href="business.html${esc(link.slice(link.indexOf("?")))}">Add my store</a></div>` : ""}
         <p class="small">Sending the link or QR code shows guests the name, address and entrance too. A typed code only gives the spot.</p>
       </div>
     </div>`;

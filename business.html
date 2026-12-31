@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>My shop · WalkToShop</title>
+<title>My store · WalkToShop</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#cdefd6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,41 +12,45 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="hostpage">
-<header class="bar"><a class="back" id="back" href="my.html" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1 id="title">My shop</h1></header>
-<div class="steps" id="stepBar" hidden><p id="stepText">Step 2 of 3</p><div aria-hidden="true"><i class="on"></i><i class="on"></i><i id="bar3"></i></div></div>
+<header class="bar"><a class="back" id="back" href="my.html" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1 id="title">My store</h1><button type="button" class="menubtn" data-menu aria-label="Menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></header>
+<div class="steps" id="stepBar" hidden><p id="stepText">Part 1 of 2</p><div aria-hidden="true"><i class="on"></i><i id="bar3"></i></div></div>
 <main class="hsheet biz">
   <p id="top" class="gps" role="status">Loading…</p>
 
   <section id="shareBox" hidden>
     <h2 class="title" id="doneTitle">Your code is ready</h2>
     <p id="doneText"></p>
+    <p id="nextBox"><button type="button" class="big go" id="editMore">Fill in my profile</button></p>
     <div class="card">
       <h3 id="cardName"></h3>
       <div class="qr" id="qr"></div>
       <div class="code" id="shareCode"></div>
     </div>
-    <p><a class="big wa" id="waShare" target="_blank" rel="noopener">Send on WhatsApp</a></p>
+    <p><a class="big wa" id="waShare" target="_blank" rel="noopener">Send to a customer on WhatsApp</a></p>
     <div class="two"><button type="button" class="big ghost" id="saveQr">Save QR picture</button><button type="button" class="big ghost" id="copyShare">Copy link</button></div>
+    <p><a class="textlink" id="seeSpot">See my store on the map</a></p>
     <div class="okbox" id="linkBox">
-      <p><b>Keep your private edit link.</b> You need it to change your page from another phone. Don't share it with customers: anyone who has it can change your page.</p>
+      <p><b>Keep your private edit link.</b> You need it to change your profile from another phone. Don't share it with customers: anyone who has it can change your profile.</p>
       <div class="row"><a class="btn sv" id="waEdit" target="_blank" rel="noopener">Save it in my WhatsApp</a><button type="button" class="ghost" id="copyEdit">Copy it</button></div>
     </div>
-    <p><button type="button" class="textlink" id="editMore">Change my page</button></p>
   </section>
 
   <form id="form" novalidate hidden>
     <div id="about">
-      <h2 class="title">Tell customers about your shop</h2>
-      <label for="name">Shop name</label>
+      <h2 class="title">Tell customers about your store</h2>
+      <label for="name">Store name</label>
       <input id="name" maxlength="60" placeholder="e.g. Mama Tola Fabrics">
-      <label for="cat">What kind of shop?</label>
+      <label for="cat">What kind of store?</label>
       <select id="cat"><option value="">Choose one</option></select>
-      <label class="tick" id="listedBox"><input type="checkbox" id="listed"><span><b>Put my sign on the map</b>People can search and find your shop. Anyone will see your name, photos, prices and exactly where you are. If you sell from home, that means your home. You can take it off at any time.</span></label>
+      <label class="tick" id="listedBox"><input type="checkbox" id="listed"><span><b>Put my sign on the map</b>People can search and find your store. Anyone will see your name, photos, prices and exactly where you are. If you sell from home, that means your home. You can take it off at any time.</span></label>
       <label for="sells">What do you sell?</label>
       <textarea id="sells" rows="2" maxlength="400" placeholder="e.g. Ankara, lace and aso-oke. We also sew."></textarea>
       <label for="wa">WhatsApp number (optional)</label>
       <input id="wa" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="e.g. 0803 123 4567">
-      <p class="small">Customers can message you from your page. Everyone who opens it can see the number.</p>
+      <p class="small">Customers can message you from your profile. Everyone who opens it can see the number.</p>
+      <h3 class="h" id="socialHead">Connect your socials (optional)</h3>
+      <p class="small">Type your name, like @mamatola, or paste the link to your page. Customers can tap through to them.</p>
+      <div id="socials"></div>
       <label for="addr">Address</label>
       <input id="addr" maxlength="100" placeholder="e.g. 12 Allen Avenue, Ikeja">
       <p class="small">Add the house number, or fix it if it's wrong.</p>
@@ -58,7 +62,7 @@
     <div id="goods">
       <h2 class="title">Show what you sell</h2>
       <h3 class="h">Photos</h3>
-      <p class="small">Up to 6. The first one is the big picture at the top of your page.</p>
+      <p class="small">Up to 6. The first one is the big picture at the top of your profile.</p>
       <div id="photos" class="thumbs"></div>
       <label class="pick" id="photoPick">Add photos<input id="photoIn" type="file" accept="image/*" multiple></label>
 
@@ -87,6 +91,7 @@
 </main>
 <script src="vendor/qrcode.js"></script>
 <script src="profile.js"></script>
+<script src="menu.js"></script>
 <script src="business.js"></script>
 </body>
 </html>

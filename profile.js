@@ -16,7 +16,8 @@ const Profile = (() => {
     fashion: "M8 4 3 7l2 5 2-1v9h10v-9l2 1 2-5-5-3c-1 2.5-7 2.5-8 0z", food: "M6 3v6a3 3 0 0 0 6 0V3M9 3v18M17 3c-2 2-3 5-3 9h3zM17 12v9",
     phones: "M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2", beauty: "M6 4a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 15a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM8 8l12 10M8 16 20 6",
     home: "M5 11V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4M3 12a2 2 0 0 1 4 0v3h10v-3a2 2 0 0 1 4 0v6H3zM6 18v2M18 18v2", health: "M9 4h6v5h5v6h-5v5H9v-5H4V9h5z",
-    cars: "M4 16v-4l2-6h12l2 6v4zM4 12h16M6 16v3M18 16v3M7.5 14h.1M16.5 14h.1", events: "M5 5h14v15H5zM5 10h14M9 3v4M15 3v4"
+    cars: "M4 16v-4l2-6h12l2 6v4zM4 12h16M6 16v3M18 16v3M7.5 14h.1M16.5 14h.1", instagram: "M8 4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM16.8 7.2h.1", facebook: "M17 4h-2.5A3.5 3.5 0 0 0 11 7.5V21M7.5 12H15", tiktok: "M13 4v11.5a3.5 3.5 0 1 1-3.5-3.5M13 4c.3 3 2.5 5 5.5 5", x: "M5 4l14 16M19 4 5 20",
+    events: "M5 5h14v15H5zM5 10h14M9 3v4M15 3v4"
   };
   const icon = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k] || ICONS.shop}"/></svg>`;
 
@@ -25,7 +26,7 @@ const Profile = (() => {
     try { r = await fetch(path, { method, signal, headers: body ? { "content-type": "application/json", ...headers } : headers, body: body && JSON.stringify(body) }); }
     catch { throw new Error("No connection. Check your internet and try again."); }
     const data = await r.json().catch(() => ({}));
-    if (data.demo && !document.querySelector(".demo")) document.body.insertAdjacentHTML("beforeend", '<div class="demo">Test version: sample shops</div>');
+    if (data.demo && !document.querySelector(".demo")) document.body.insertAdjacentHTML("beforeend", '<div class="demo">Test version: sample stores</div>');
     if (!r.ok) throw Object.assign(new Error(data.error || "Something went wrong. Try again."), { status: r.status });
     return data;
   }
@@ -65,13 +66,15 @@ const Profile = (() => {
     return `<table class="hours">${runs.map(r => `<tr><th scope="row">${DAYS[r.from]}${r.to === r.from ? "" : ` to ${DAYS[r.to]}`}</th><td>${r.text}</td></tr>`).join("")}</table>`;
   }
   const CATEGORIES = { fashion: "Clothes and fabrics", food: "Food and drinks", phones: "Phones and electronics", beauty: "Beauty and hair", home: "Home and furniture", health: "Health", cars: "Cars and repairs", events: "Events", other: "Other" };
+  const SOCIALS = { instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", x: "X" };
   const initials = name => name.trim().split(/\s+/).slice(0, 2).map(w => [...w][0] || "").join("").toUpperCase();
 
   // The business's page, top to bottom, like a WhatsApp Business profile.
   // src(file) gives the address of a photo; the approval page passes its own for files that are still private.
   function html(s, src = f => `/media/${s.id}/${f}`) {
     const o = openNow(s.hours), pics = s.items.some(i => i.photo), many = s.items.length > 12;
-    const wa = s.wa ? `https://wa.me/${encodeURIComponent(s.wa)}?text=${encodeURIComponent(`Hello ${s.name}, I found your shop on WalkToShop.`)}` : "";
+    const socials = Object.keys(SOCIALS).filter(k => s.social?.[k]?.startsWith("https://"));
+    const wa = s.wa ? `https://wa.me/${encodeURIComponent(s.wa)}?text=${encodeURIComponent(`Hello ${s.name}, I found your store on WalkToShop.`)}` : "";
     return `<div class="profile"><div class="ptop">
         ${s.photos.length ? `<img class="cover" src="${esc(src(s.photos[0]))}" alt="">` : '<div class="cover none"></div>'}
         <div class="pid">${s.logo ? `<img class="logo" src="${esc(src(s.logo))}" alt="">` : `<div class="logo" aria-hidden="true">${esc(initials(s.name))}</div>`}
@@ -89,7 +92,8 @@ const Profile = (() => {
         ${s.video ? `<div class="vid"><button type="button" data-video><span>${icon("play")}</span>Play video${s.video.size ? ` (${size(s.video.size)})` : ""}</button></div>` : ""}
         <div class="photos">${s.photos.map((f, i) => `<button type="button" data-photo aria-label="Open photo ${i + 1}"><img src="${esc(src(f))}" alt="" loading="lazy"></button>`).join("")}</div></section>` : ""}
       <section><h2>Find us</h2><p class="about">${esc([s.addr, s.note].filter(Boolean).join("\n")) || "Press Directions and we'll take you to the door."}</p><div class="minimap" aria-hidden="true" hidden></div></section>
-      ${o ? `<section><h2>Opening hours</h2>${hoursTable(s.hours)}</section>` : ""}</div>`;
+      ${o ? `<section><h2>Opening hours</h2>${hoursTable(s.hours)}</section>` : ""}
+      ${socials.length ? `<section><h2>Follow us</h2><div class="socials">${socials.map(k => `<a href="${esc(s.social[k])}" target="_blank" rel="noopener nofollow">${icon(k)}${SOCIALS[k]}</a>`).join("")}</div></section>` : ""}</div>`;
   }
   // Makes the buttons inside html() work, except "Directions", which belongs to the page.
   function wire(box, s, src = f => `/media/${s.id}/${f}`) {
@@ -123,5 +127,5 @@ const Profile = (() => {
       return await new Promise(ok => navigator.geolocation.getCurrentPosition(p => ok([p.coords.latitude, p.coords.longitude]), () => ok(null), { maximumAge: 120000, timeout: 6000 }));
     } catch { return null; }
   }
-  return { ON, DAYS, esc, naira, size, call, at, count, openNow, CATEGORIES, icon, initials, html, wire, quietSpot };
+  return { ON, DAYS, esc, naira, size, call, at, count, openNow, CATEGORIES, SOCIALS, icon, initials, html, wire, quietSpot };
 })();

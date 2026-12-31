@@ -3,44 +3,79 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>WalkToShop: find shops in Lagos and walk to the door</title>
-<meta name="description" content="Search for shops in Lagos, see what they sell, and follow the map to their door. Or scan a QR code or type a place code.">
-<meta name="theme-color" content="#cdefd6">
+<title>WalkToShop: find stores in Lagos and walk to the door</title>
+<meta name="description" content="Search for stores in Lagos, see what they sell, and follow the map to their door. Or scan a QR code or type a place code.">
+<meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 34 34%22%3E%3Cpath d=%22M17 2C10.4 2 5 7.2 5 13.6 5 22.4 17 32 17 32s12-9.6 12-18.4C29 7.2 23.6 2 17 2z%22 fill=%22%230b6b43%22/%3E%3Ccircle cx=%2217%22 cy=%2213.5%22 r=%225%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="style.css">
+<script>
+  // The opening shows when someone opens the site itself, not a store's link or QR code, and once per visit.
+  try { if (!location.search && !location.hash && !sessionStorage.getItem("w2s-in")) document.documentElement.classList.add("intro"); } catch {}
+</script>
 </head>
 <body>
 <div class="app">
-  <section id="start">
-    <div class="scroll">
-      <div class="hero"><div class="inner">
-        <div class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 2C10.4 2 5 7.2 5 13.6 5 22.4 17 32 17 32s12-9.6 12-18.4C29 7.2 23.6 2 17 2z" fill="#0b6b43"/><circle cx="17" cy="13.5" r="5" fill="#fff"/></svg>WalkToShop</div>
-        <h1>Find your way to the shop</h1>
-        <form class="find" id="findForm" action="shops.html" role="search">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 21 21"/></svg>
-          <input name="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="Search for a shop" placeholder="Clothes, food…">
-          <button class="go" type="submit">Search</button>
-        </form>
-        <h2>Have a code from the shop?</h2>
-        <a class="big go" href="scan.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8h3v3H8zM13 13h3v3h-3z"/></svg>Scan QR code</a>
-        <form id="codeForm" autocomplete="off">
-          <input id="codeInput" aria-label="Type the code you were sent" placeholder="or type the code" maxlength="20" autocapitalize="characters">
-          <button class="go" type="submit">Go</button>
-        </form>
-        <div id="codeMsg" role="alert"></div>
-      </div></div>
-      <div class="inner">
-        <div id="nearby" hidden>
-          <div class="rowhead"><h2 id="nearbyTitle">Shops on WalkToShop</h2><a href="shops.html">See all</a></div>
-          <div id="nearbyRows"></div>
-        </div>
-        <a class="linkrow card" id="hosts" href="my.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9M3 9l2-5h14l2 5c0 3-4.5 3-4.5 0 0 3-4.5 3-4.5 0 0 3-4.5 3-4.5 0C7.5 12 3 12 3 9z"/></svg><span><b>Own a shop?</b><span>Add it free, in 3 steps</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
-      </div>
+  <!-- the opening: a stick man walks into a store, then the introduction appears. Shown once each time the site is opened. -->
+  <section id="intro">
+    <header class="ibar"><button type="button" class="menubtn" data-menu aria-label="Menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 2C10.4 2 5 7.2 5 13.6 5 22.4 17 32 17 32s12-9.6 12-18.4C29 7.2 23.6 2 17 2z" fill="#0b6b43"/><circle cx="17" cy="13.5" r="5" fill="#fff"/></svg>WalkToShop</div></header>
+    <svg class="scene" viewBox="0 0 360 200" role="img" aria-label="A stick man walks into a store">
+      <path class="ground" d="M10 180h340"/>
+      <path class="wall" d="M196 84h128v96H196z"/>
+      <path class="sign" d="M206 44h108v18H206z"/>
+      <path class="glass" d="M266 112h46v38h-46z"/>
+      <path class="inside" d="M212 108h40v72h-40z"/>
+      <g class="walker"><g class="enter"><g class="man">
+        <g transform="translate(0 -54)"><g class="arm b"><path d="M0 0V12"/><g transform="translate(0 12)"><path class="fore b" d="M0 0V11"/></g></g></g>
+        <g transform="translate(0 -30)"><g class="thigh b"><path d="M0 0V15"/><g transform="translate(0 15)"><path class="shin b" d="M0 0V15"/></g></g></g>
+        <circle cx="0" cy="-66" r="8"/><path d="M0-58V-30"/>
+        <g transform="translate(0 -30)"><g class="thigh a"><path d="M0 0V15"/><g transform="translate(0 15)"><path class="shin a" d="M0 0V15"/></g></g></g>
+        <g transform="translate(0 -54)"><g class="arm a"><path d="M0 0V12"/><g transform="translate(0 12)"><path class="fore a" d="M0 0V11"/></g></g></g>
+      </g></g></g>
+      <g transform="translate(252 108)"><g class="door"><path d="M-40 0H0v72h-40z"/><circle cx="-33" cy="38" r="2.5"/></g></g>
+      <g class="awning"><path d="M190 62h20v24a10 8 0 0 1-20 0z"/><path d="M210 62h20v24a10 8 0 0 1-20 0z" class="alt"/><path d="M230 62h20v24a10 8 0 0 1-20 0z"/><path d="M250 62h20v24a10 8 0 0 1-20 0z" class="alt"/><path d="M270 62h20v24a10 8 0 0 1-20 0z"/><path d="M290 62h20v24a10 8 0 0 1-20 0z" class="alt"/><path d="M310 62h20v24a10 8 0 0 1-20 0z"/></g>
+    </svg>
+    <div class="itext">
+      <h1>Find any store. Walk to its door.</h1>
+      <p>See stores around you on the map, look at what they sell, and follow the way there.</p>
+      <button type="button" class="big go" id="enter">Find a store</button>
+      <button type="button" class="big ghost" data-menu="store">I own a store</button>
     </div>
-    <nav class="tabs" aria-label="Main"><a href="./" aria-current="page"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></span>Home</a><a href="shops.html"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11.5a7 7 0 0 1 14 0C19 15 12 21 12 21zM12 7.5a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z"/></svg></span>Shops</a><a href="my.html"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9M3 9l2-5h14l2 5c0 3-4.5 3-4.5 0 0 3-4.5 3-4.5 0 0 3-4.5 3-4.5 0C7.5 12 3 12 3 9z"/></svg></span>My shop</a></nav>
+  </section>
+
+  <section id="start">
+    <div class="homemap">
+      <div id="homeMap" aria-label="Map of stores"></div>
+      <div class="over" id="over">
+        <div class="topline">
+          <form class="find" id="find" role="search">
+            <button type="button" class="menubtn" data-menu aria-label="Menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+            <input id="find-q" type="search" enterkeyhint="search" autocomplete="off" aria-label="Search for a store" placeholder="Search stores">
+            <button type="button" id="clear" aria-label="Close search" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </form>
+          <button type="button" id="boards" aria-pressed="false" aria-label="Show all store banners"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9M3 9l2-5h14l2 5c0 3-4.5 3-4.5 0 0 3-4.5 3-4.5 0 0 3-4.5 3-4.5 0C7.5 12 3 12 3 9z"/></svg><span>Stores</span></button>
+        </div>
+        <div class="cats" id="cats" role="group" aria-label="Kind of store" hidden></div>
+        <p id="mapNote" role="status" hidden></p>
+      </div>
+      <button type="button" class="mapbtn" id="near" aria-label="Show stores near me" title="Show stores near me"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 21 3l-8 18-2-8z"/></svg></button>
+    </div>
+    <div class="scroll homehalf" id="codeHalf"><div class="inner">
+      <h2>Have a code from the store?</h2>
+      <a class="big go" href="scan.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8h3v3H8zM13 13h3v3h-3z"/></svg>Scan QR code</a>
+      <form id="codeForm" autocomplete="off">
+        <input id="codeInput" aria-label="Type the code you were sent" placeholder="or type the code" maxlength="20" autocapitalize="characters">
+        <button class="go" type="submit">Go</button>
+      </form>
+      <div id="codeMsg" role="alert"></div>
+    </div></div>
+    <div class="scroll homehalf" id="list" hidden><div class="inner">
+      <h2 id="title" role="status">Finding stores…</h2>
+      <p id="hint" hidden></p>
+      <div id="rows"></div>
+    </div></div>
   </section>
 
   <!-- a business's own page, shown before the directions -->
@@ -90,6 +125,8 @@
 <script src="maplayers.js"></script>
 <script src="profile.js"></script>
 <script src="finder.js"></script>
+<script src="menu.js"></script>
+<script src="home.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

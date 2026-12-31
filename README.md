@@ -8,27 +8,30 @@ A small website that gives first-time visitors walking directions in Lagos.
 
 | File | What it is |
 |---|---|
-| `index.html`, `app.js` | The home page, a shop's own page and the directions. |
-| `shops.html`, `shops.js`, `finder.js` | The shop search: a map of shop signs and a list. `finder.js` holds the search words for each kind of shop. |
+| `index.html`, `app.js` | The opening, the home page, a store's own page and the directions. |
+| `home.js`, `finder.js` | The opening, and the home page's map of stores with its search and banners. `finder.js` holds the search words for each kind of store. |
+| `menu.js` | The menu behind the three-line button. |
 | `scan.html`, `scan.js` | The QR code scanner. |
-| `my.html`, `my.js` | "My shop": add a shop, change it, get its QR code. |
-| `create.html` | Pinning a spot on the map: step 1 of adding a shop, and place codes for events. |
-| `business.html`, `business.js` | Steps 2 and 3 of adding a shop, and changing it later. |
-| `approve.html` | Where the site owner approves shops. Needs the approval password. |
-| `profile.js` | What the shop pages share, including how a shop's page looks to customers. |
+| `my.html`, `my.js` | "My store": the stores added on this phone. |
+| `create.html` | Pinning a spot on the map: "Locate store", and place codes for events. |
+| `business.html`, `business.js` | "My profile", and a store's QR code. |
+| `approve.html` | Where the site owner approves stores. Needs the approval password. |
+| `profile.js` | What the store pages share, including how a store's page looks to customers. |
 | `code.js` | Turns a spot into an 8-character place code and back. |
 | `places.js` | The list of places and their short codes. Edit this to add places. |
 | `worker/index.js`, `wrangler.jsonc`, `.assetsignore` | The storage part, which runs on Cloudflare. |
-| `worker/demo.js` | Sample shops, shown only in Cloudflare's previews of drafts, which have no storage. |
+| `worker/demo.js` | Sample stores, shown only in Cloudflare's previews of drafts, which have no storage. |
 | `style.css`, `maplayers.js`, `search.js`, `vendor/` | The look, the maps, the street search, and other people's code. |
+| `shops.html`, `qr.html` | Old addresses that lead to the right page. |
 
 ## How a visitor uses it
 
-1. They search for a shop ("clothes store"), scan its QR code, or type a code such as `FPARK`. A shop's page shows first; they press "Walk there".
-2. The phone asks to share their location. They tap Allow.
-3. A green walking route appears on the map, with the time, the distance and the next turn.
-4. The blue dot moves as they walk. If they go the wrong way, a new route is found. When they reach the place, it says "You have arrived".
-5. If anything fails, a "Use Google Maps" link is always there as a backup.
+1. Opening the site shows a short animation and an introduction, once per visit. A store's link or QR code skips both.
+2. On the home page they search the map ("clothes store"), press "Stores" to see the stores' banners, scan a QR code, or type a code such as `FPARK`. A store's page shows first; they press "Walk there".
+3. The phone asks to share their location. They tap Allow.
+4. A green walking route appears on the map, with the time, the distance and the next turn.
+5. The blue dot moves as they walk. If they go the wrong way, a new route is found. When they reach the place, it says "You have arrived".
+6. If anything fails, a "Use Google Maps" link is always there as a backup.
 
 ## How a host makes a code
 
@@ -41,20 +44,22 @@ A small website that gives first-time visitors walking directions in Lagos.
 
 The code itself holds the exact spot (to within about half a metre), so directions work on any phone with no database and no sign-up. It only works inside Lagos State. A typed code gives the spot only; the link and QR code also carry the name and directions.
 
-## Shop pages
+## Store pages
 
-A shop owner can add photos, a logo, one short video, prices, opening hours and a WhatsApp number. Customers see the page before the directions. If there is no approved shop at a code, or the storage can't be reached, the directions open as before.
+Customers see a store's page before the directions: photos, a logo, one short video, prices, opening hours, a WhatsApp number and social media. If there is no approved store at a code, or the storage can't be reached, the directions open as before.
 
-- **Adding one:** "My shop", then "Add my shop": pin the door, describe the shop, add photos, prices and hours. The owner gets a code, link and QR code, and a private edit link; anyone with that link can change the page. "My shop" remembers the shops added on that phone.
-- **Approval:** new shops wait for approval at `/approve`, and so do changes to anything except prices, item names and hours.
+- **Adding one:** menu, "My store", "Locate store": pin the door and the QR code is ready at once. Then "My profile": describe the store and send it for approval. The owner also gets a private edit link; anyone with that link can change the profile. "My store" remembers the stores added on that phone.
+- **Social media:** Instagram, Facebook, TikTok and X, typed as a name or pasted as a link. Only links to those sites are accepted.
+- **Approval:** new stores wait for approval at `/approve`, and so do changes to anything except prices, item names and hours.
 - **Limits:** 6 photos, 1 logo, 1 video (60 seconds, 25 MB), 100 items.
 - **Where it works:** only on the Cloudflare address. On the old `github.io` address the feature is switched off.
 
-## Shop search
+## Store search
 
-- **Owners choose it:** a shop is in the search and on the map only if its owner ticks "Put my sign on the map" and it is approved. The form warns that anyone can then see where the shop is. Shops added before this feature are not listed; "My shop" asks their owners.
-- **Taking it off:** the owner unticks the box and saves, and it goes at once. The site owner can take a shop off the map only, or take down its whole page.
-- **How it searches:** by the shop's name, what it sells, its first 30 items, and common words for its kind of shop. A customer's location stays on their phone.
+- **Owners choose it:** a store is on the map and in the search only if its owner ticks "Put my sign on the map" and it is approved. The form warns that anyone can then see where the store is.
+- **Banners:** "Stores" next to the search box shows each store's picture, name and what it sells, wherever there is room. The rest stay small signs until the map is zoomed in or they are tapped.
+- **Taking it off:** the owner unticks the box and saves, and it goes at once. The site owner can take a store off the map only, or take down its whole page.
+- **How it searches:** by the store's name, what it sells, its first 30 items, and common words for its kind of store. A customer's location stays on their phone.
 
 ## Setting it up on Cloudflare
 

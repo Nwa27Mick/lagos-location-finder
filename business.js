@@ -1,12 +1,13 @@
-// The host's form for a business profile.
-//   business.html?c=CODE&n=...   a new shop: steps 2 and 3 of "Add my shop"
+// "My profile" and the QR code of a store.
+//   business.html?c=CODE&a=...   a new store, already located: fill in its profile
+//   business.html?c=CODE&view=code   a new store: its QR code first
 //   business.html#ID.KEY         the owner's private edit link (the part after # is never sent to a server log)
 //   business.html?view=code#ID.KEY   opens on the QR code instead of the form
 {
   const $ = id => document.getElementById(id), { esc, DAYS, call } = Profile;
   const PHOTOS = 6, VIDEO_MB = 25, VIDEO_SECONDS = 60, KEY = "lf-businesses";
   const Q = new URLSearchParams(location.search);
-  let id = null, key = null, code = Q.get("c"), gate = Q.get("b") || "", isLive = false, busy = false, step = 0; // step 2 or 3 while adding a shop, 0 when changing one
+  let id = null, key = null, code = Q.get("c"), gate = Q.get("b") || "", isLive = false, busy = false, step = 0; // 2 or 3 (the two parts of the form) for a new profile, 0 when changing one
   // Each file is { file, size } once stored, or { blob, size } while it waits to be sent. url is for showing it here.
   let photos = [], video = null, logo = null, items = [];
 
@@ -38,31 +39,32 @@
   const shopLink = () => new URL(`./?c=${shown()}`, location.href).href;
   let qr = null;
   function showShare() {
-    const name = $("name").value.trim();
+    const name = $("name").value.trim() || "Your store";
     qr = qrcode(0, "M"); qr.addData(shopLink()); qr.make();
     $("qr").innerHTML = qr.createSvgTag({ cellSize: 6, margin: 3, scalable: true });
     $("shareCode").textContent = shown();
-    $("waShare").href = `https://wa.me/?text=${encodeURIComponent(`See what ${name} sells and get walking directions: ${shopLink()}\n\nOr go to ${new URL("./", location.href).href.replace(/^https?:\/\/|\/$/g, "")} and type the code ${shown()}.`)}`;
-    $("cardName").textContent = name;
+    $("waShare").href = `https://wa.me/?text=${encodeURIComponent(`${id ? `See what ${name} sells and get` : "Here is where my store is. Get"} walking directions: ${shopLink()}\n\nOr go to ${new URL("./", location.href).href.replace(/^https?:\/\/|\/$/g, "")} and type the code ${shown()}.`)}`;
+    $("cardName").textContent = name; $("seeSpot").href = `./?c=${shown()}&go=1`;
   }
   // The page shows either the form or the finished code.
   function view(done) {
+    $("linkBox").hidden = !id; $("editMore").textContent = id ? "Change my profile" : "Fill in my profile"; $("editMore").className = id ? "big ghost" : "big go";
     $("shareBox").hidden = !done; $("form").hidden = done; $("stepBar").hidden = done || !step;
-    $("title").textContent = done ? "My code" : step ? "Add my shop" : "Change my page";
+    $("title").textContent = done ? "Locate store" : "My profile";
     scrollTo(0, 0);
   }
   function go(n) {
     step = n;
     $("about").hidden = n === 3; $("goods").hidden = n === 2;
-    $("stepText").textContent = `Step ${n} of 3`; $("bar3").classList.toggle("on", n === 3);
+    $("stepText").textContent = `Part ${n - 1} of 2`; $("bar3").classList.toggle("on", n === 3);
     $("save").textContent = n === 2 ? "Next: photos and prices" : n === 3 ? "Finish" : isLive ? "Save changes" : "Send for approval";
     $("msg").textContent = "";
     view(false);
   }
-  $("editMore").addEventListener("click", () => go(0));
+  $("editMore").addEventListener("click", () => go(id ? 0 : 2));
   $("back").addEventListener("click", e => {
     if (step === 3 && !$("form").hidden) { e.preventDefault(); if (!busy) go(2); }
-    else if (step === 2) { e.preventDefault(); history.length > 1 ? history.back() : location.assign("create.html?business=1"); }
+    else if (step === 2) { e.preventDefault(); view(true); }
   });
   $("copyShare").addEventListener("click", e => copy(shopLink(), e.currentTarget));
   $("saveQr").addEventListener("click", () => {
@@ -231,9 +233,10 @@
 
   // ---------- load and save ----------
   $("cat").insertAdjacentHTML("beforeend", Object.entries(Profile.CATEGORIES).map(([k, v]) => `<option value="${k}">${v}</option>`).join(""));
+  $("socials").innerHTML = Object.entries(Profile.SOCIALS).map(([k, v]) => `<label class="sfield">${Profile.icon(k)}<span>${v}</span><input id="s-${k}" maxlength="300" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="@name or link"></label>`).join("");
   $("name").addEventListener("change", drawLogo);
   function checkAbout() {
-    const bad = !$("name").value.trim() ? ["name", "Add the name of your shop."] : $("listed").checked && !$("cat").value ? ["cat", "Choose what kind of shop it is, so customers can find it."]
+    const bad = !$("name").value.trim() ? ["name", "Add the name of your store."] : $("listed").checked && !$("cat").value ? ["cat", "Choose what kind of store it is, so customers can find it."]
       : $("wa").value.trim() && $("wa").value.replace(/\D/g, "").length < 10 ? ["wa", "That WhatsApp number looks too short. Write it like 0803 123 4567."] : null;
     if (!bad) return;
     if (step === 3) go(2);
@@ -243,6 +246,7 @@
   function fill(p) {
     ["name", "sells", "addr", "note"].forEach(f => { $(f).value = p[f] || ""; });
     items = p.items; if (!items.length) items = [{ name: "", price: "", photo: null }];
+    Object.keys(Profile.SOCIALS).forEach(k => { $(`s-${k}`).value = (p.social?.[k] || "").replace(/^https:\/\/(www\.)?/, ""); });
     $("listed").checked = !!p.listed; $("cat").value = p.cat || "";
     $("wa").value = (p.wa || "").replace(/^234(\d{3})(\d{3})(\d{4})$/, "0$1 $2 $3");
     drawPhotos(); drawVideo(); drawLogo(); drawItems(); drawHours(p.hours);
@@ -258,10 +262,12 @@
     try {
       const list = items.filter(i => i.name.trim()).map(i => ({ ...i, price: price(i.price) }));
       if (items.some(i => !i.name.trim() && (String(i.price ?? "").trim() || i.photo))) throw new Error("One line in the price list has no item name.");
-      const text = { code, gate, name: $("name").value, sells: $("sells").value, addr: $("addr").value, note: $("note").value, hours: readHours(), cat: $("cat").value, wa: $("wa").value, listed: $("listed").checked };
+      const text = { code, gate, name: $("name").value, sells: $("sells").value, addr: $("addr").value, note: $("note").value, hours: readHours(), cat: $("cat").value, wa: $("wa").value, listed: $("listed").checked,
+        social: Object.fromEntries(Object.keys(Profile.SOCIALS).map(k => [k, $(`s-${k}`).value.trim()])) };
       if (!id) {
         ({ id, key } = await call("/api/shops", { method: "POST", body: { ...text, items: [] } }));
         remember();
+        try { localStorage.removeItem("w2s-located"); } catch {}
         history.replaceState(null, "", `business.html#${id}.${key}`);
       }
       const files = [logo, ...photos, ...list.map(i => i.photo), video].filter(f => f && !f.file);
@@ -277,8 +283,8 @@
       const added = step === 3; step = 0;
       $("about").hidden = $("goods").hidden = false;
       if (added) {
-        $("doneTitle").textContent = "Your code is ready";
-        $("doneText").textContent = "Customers can walk to you now. Your photos and prices show once we approve them.";
+        $("doneTitle").textContent = "Your profile is sent";
+        $("doneText").textContent = "Customers can already use your QR code to walk to you. They see your profile once we approve it.";
         $("top").textContent = "";
         view(true);
       } else scrollTo({ top: 0, behavior: "smooth" });
@@ -286,15 +292,15 @@
     busy = false; $("save").disabled = false; say(step === 3 ? "Finish" : isLive ? "Save changes" : "Send for approval");
   });
   function status(state) {
-    if (state === "live") top(`Your page is live. Customers see it when they open your link, scan your QR code or type your code.${$("listed").checked ? " Your sign is on the map." : ""}`, "good");
-    else if (state === "pending") top(isLive ? "Saved. New prices and hours show straight away. Your other changes show once they are approved." : "Sent. Customers will see your page once it is approved. Until then, your code goes straight to directions.", "good");
-    else if (state === "rejected") top(isLive ? "Your last changes were not approved, so customers still see the earlier version. Edit them and send again." : "Your page was not approved. Check the details, then send it again.", "rough");
-    else if (state === "hidden") top("Your page has been taken down. Check the details, then send it for approval again.", "rough");
-    else top("Your page isn't finished. Fill it in, then send it for approval.");
+    if (state === "live") top(`Your profile is live. Customers see it when they open your link, scan your QR code or type your code.${$("listed").checked ? " Your sign is on the map." : ""}`, "good");
+    else if (state === "pending") top(isLive ? "Saved. New prices and hours show straight away. Your other changes show once they are approved." : "Sent. Customers will see your profile once it is approved. Until then, your code goes straight to directions.", "good");
+    else if (state === "rejected") top(isLive ? "Your last changes were not approved, so customers still see the earlier version. Edit them and send again." : "Your profile was not approved. Check the details, then send it again.", "rough");
+    else if (state === "hidden") top("Your profile has been taken down. Check the details, then send it for approval again.", "rough");
+    else top("Your profile isn't finished. Fill it in, then send it for approval.");
   }
 
   async function start() {
-    if (!Profile.ON) return top("Business pages aren't available at this address yet.", "rough");
+    if (!Profile.ON) return top("Store pages aren't available at this address yet.", "rough");
     let saved = location.hash.slice(1);
     if (!saved && code) { try { saved = (JSON.parse(localStorage.getItem(KEY)) || {})[code] || ""; } catch {} }
     if (/^[0-9a-f]{16}\.[0-9a-f]{32}$/.test(saved)) {
@@ -308,7 +314,7 @@
         p.items = await Promise.all(p.items.map(async i => ({ ...i, photo: i.photo && { file: i.photo, url: await stored(i.photo) } })));
         remember();
         fill(p); go(0); status(s.state); showLink();
-        if (Q.get("view") === "code") { $("doneTitle").textContent = "Your QR code"; $("doneText").textContent = "Print it for your door, or send it to customers."; view(true); }
+        if (Q.get("view") === "code") { $("doneTitle").textContent = "Your QR code"; $("doneText").textContent = "Print it for your door, or send it to customers. It leads them to your store."; view(true); }
         if (Q.get("at") === "listed") { $("listedBox").scrollIntoView({ block: "center" }); $("listed").focus(); }
         return;
       } catch (err) {
@@ -319,7 +325,12 @@
     if (!code) { location.replace("create.html?business=1"); return; }
     top("");
     fill({ name: Q.get("n"), addr: Q.get("a"), note: Q.get("d"), items: [], hours: [null, ...Array(5).fill(["09:00", "18:00"]), null] });
-    go(2);
+    showShare(); go(2);
+    if (Q.get("view") === "code") {
+      $("doneTitle").textContent = Q.has("new") ? "Your store is located" : "Your QR code";
+      $("doneText").textContent = "Here is its QR code. Send it to customers and it leads them to you. Next, fill in your profile so they can see what you sell.";
+      view(true);
+    }
   }
   addEventListener("hashchange", () => location.reload());
   start();

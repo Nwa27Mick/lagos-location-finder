@@ -196,20 +196,6 @@
     openPlace(p, false);
   }
 
-  // A few shops on the home page: the closest ones if the phone already shares its location with this site.
-  let shopsLoaded = false;
-  async function showNearby() {
-    if (shopsLoaded || !Profile.ON) return;
-    shopsLoaded = true;
-    try {
-      const [shops, spot] = await Promise.all([Finder.load(), Profile.quietSpot()]);
-      if (!shops.length) return;
-      $("nearbyRows").innerHTML = Finder.sort(shops, spot).slice(0, 3).map(Finder.row).join("");
-      if (spot) $("nearbyTitle").textContent = "Shops near you";
-      $("nearby").hidden = false;
-    } catch { shopsLoaded = false; } // the rest of the page works without it
-  }
-
   const HOME = document.title;
   function showStart(msg) {
     asking++;
@@ -220,7 +206,7 @@
     $("codeMsg").textContent = msg || "";
     document.title = HOME;
     if (msg || location.hash === "#code") $("codeInput").focus();
-    showNearby();
+    Home.show();
   }
 
   function openPlace(p, push) {
@@ -634,8 +620,6 @@ b.textContent = x ? label : `${label}: no route`;
     const loc = r.steps[+li.dataset.i].maneuver.location;
     follow = false; map.setView([loc[1], loc[0]], 18);
   });
-
-  $("hosts").hidden = !Profile.ON;
 
   function boot() {
     const d = destFromUrl();

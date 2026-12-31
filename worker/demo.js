@@ -9,7 +9,7 @@ const shop = (id, code, cat, name, sells, addr, look, items, more = {}) => ({
 // The codes are real spots on Lagos Island.
 const SHOPS = [
   shop("demo1", "9PNPS3RK", "fashion", "Mama Tola Fabrics", "Ankara, lace and aso-oke. We also sew.", "Sample address, Lagos Island", ["ankara", "lace", "asooke", "leaf"],
-    [["Ankara, 6 yards", 12000, "ankara"], ["Lace, 5 yards", 35000, "lace"], ["Aso-oke set", null, "asooke"], ["Sewing, per dress", 15000, "leaf"]], { note: "Blue gate, 2nd floor", wa: "2340000000000" }),
+    [["Ankara, 6 yards", 12000, "ankara"], ["Lace, 5 yards", 35000, "lace"], ["Aso-oke set", null, "asooke"], ["Sewing, per dress", 15000, "leaf"]], { note: "Blue gate, 2nd floor", wa: "2340000000000", social: { instagram: "https://www.instagram.com/", facebook: "https://www.facebook.com/", tiktok: "https://www.tiktok.com/" } }),
   shop("demo2", "9TZ6RHYN", "fashion", "Sample Boutique", "Dresses, shoes and bags", "Sample address, Lagos Island", ["lace"], [["Dress", 18000], ["Shoes", 22000]]),
   shop("demo3", "9JC6SX01", "fashion", "Sample Menswear", "Shirts, trousers and caps", "Sample address, Lagos Island", ["asooke"], [["Shirt", 9500], ["Cap", 4000]], { hours: Array(7).fill(null).map((_, i) => i ? ["06:00", "06:01"] : null) }),
   shop("demo4", "9XV6SGVR", "food", "Sample Kitchen", "Rice, soups and small chops", "Sample address, Lagos Island", ["rice"], [["Jollof rice, plate", 2500], ["Small chops, pack", 3000]]),
@@ -33,5 +33,5 @@ export function demo(url, method) {
   if (kind === "shops" && method === "PUT") return json({ state: "pending" });
   if (action === "files") return json({ file: "leaf.svg", size: 1 }, 201);
   if (action === "count" || action === "report") return json({ ok: true });
-  return json({ error: "This is a test version, so it doesn't keep shops." }, 404);
+  return json({ error: "This is a test version, so it doesn't keep stores." }, 404);
 }

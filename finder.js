@@ -1,4 +1,4 @@
-// The shops on the public map: loading, searching and drawing them. Used by the home page and shops.html.
+// The shops on the public map: loading, searching and drawing them. Used by the home page.
 // Only approved shops whose owner ticked "Put my sign on the map" are here.
 const Finder = (() => {
   const { esc, icon } = Profile;
@@ -44,5 +44,5 @@ const Finder = (() => {
       <span><b>${esc(s.name)}</b><span class="what">${esc(s.sells || Profile.CATEGORIES[s.cat])}</span>${o ? `<span class="openline ${o.open ? "yes" : "no"}">${o.open ? "Open now" : "Closed now"}</span>` : ""}</span>
       ${s.away === undefined ? "" : `<span class="far">${far(s.away)}</span>`}</a>`;
   }
-  return { SHORT, load, search, sort, row, metres };
+  return { SHORT, load, search, sort, row, link };
 })();

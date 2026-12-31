@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>My shop · WalkToShop</title>
-<meta name="description" content="Put your shop on the map in Lagos: photos, prices and opening hours, with a QR code that walks customers to your door.">
-<meta name="theme-color" content="#cdefd6">
+<title>My store · WalkToShop</title>
+<meta name="description" content="Put your store on the map in Lagos: photos, prices and opening hours, with a QR code that walks customers to your door.">
+<meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 34 34%22%3E%3Cpath d=%22M17 2C10.4 2 5 7.2 5 13.6 5 22.4 17 32 17 32s12-9.6 12-18.4C29 7.2 23.6 2 17 2z%22 fill=%22%230b6b43%22/%3E%3Ccircle cx=%2217%22 cy=%2213.5%22 r=%225%22 fill=%22%23fff%22/%3E%3C/svg%3E">
@@ -13,23 +13,21 @@
 </head>
 <body>
 <div class="app">
+  <header class="ibar still"><button type="button" class="menubtn" data-menu aria-label="Menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 2C10.4 2 5 7.2 5 13.6 5 22.4 17 32 17 32s12-9.6 12-18.4C29 7.2 23.6 2 17 2z" fill="#0b6b43"/><circle cx="17" cy="13.5" r="5" fill="#fff"/></svg>WalkToShop</div></header>
   <main class="scroll">
-    <div class="hero"><div class="inner">
-      <div class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 2C10.4 2 5 7.2 5 13.6 5 22.4 17 32 17 32s12-9.6 12-18.4C29 7.2 23.6 2 17 2z" fill="#0b6b43"/><circle cx="17" cy="13.5" r="5" fill="#fff"/></svg>WalkToShop</div>
-      <h1>Bring customers to your door</h1>
-      <p>Show your photos, prices and opening hours. Customers search or scan your code, then walk straight to you.</p>
-      <a class="big go" id="add" href="create.html?business=1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add my shop</a>
-    </div></div>
-    <div class="inner">
-      <section id="mine" hidden><h2>Your shops on this phone</h2><div id="mineRows"></div></section>
-      <details class="linkrow" id="lost"><summary><b>Added your shop on another phone?</b></summary>
+    <div class="inner mystore">
+      <h1 id="head">My store</h1>
+      <p id="say" role="status"></p>
+      <div id="mineRows"></div>
+      <a class="big go" id="add" href="create.html?business=1" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Locate my store</span></a>
+      <details class="linkrow" id="lost"><summary><b>Added your store on another phone?</b></summary>
         <p>Open the private edit link you saved when you added it. It looks like <span class="wrap">walktoshop.com/business#…</span> and may be in your WhatsApp.</p></details>
       <a class="linkrow" href="create.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v15H5zM5 10h14M9 3v4M15 3v4"/></svg><span><b>Hosting an event?</b><span>Make a code for your venue</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
     </div>
   </main>
-  <nav class="tabs" aria-label="Main"><a href="./"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></span>Home</a><a href="shops.html"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11.5a7 7 0 0 1 14 0C19 15 12 21 12 21zM12 7.5a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z"/></svg></span>Shops</a><a href="my.html" aria-current="page"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9M3 9l2-5h14l2 5c0 3-4.5 3-4.5 0 0 3-4.5 3-4.5 0 0 3-4.5 3-4.5 0C7.5 12 3 12 3 9z"/></svg></span>My shop</a></nav>
 </div>
 <script src="profile.js"></script>
+<script src="menu.js"></script>
 <script src="my.js"></script>
 </body>
 </html>

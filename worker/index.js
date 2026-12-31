@@ -5,7 +5,7 @@
 //   draft: what the host last saved
 //   live:  what customers see (empty until the first approval)
 // Prices and opening hours go live as soon as an approved host saves them.
-// Everything else (name, description, address, WhatsApp number, photos, video) waits for approval.
+// Everything else (name, description, address, WhatsApp number, social media, photos, video) waits for approval.
 //
 // "listed" puts the business on the public map and in the shop search. It is there only if the host asked
 // for it and it was approved. The host can take it off again without waiting for anyone.
@@ -80,11 +80,38 @@ function phone(v) {
   return n;
 }
 
+// Social media: a name like "@mamatola", or a link copied from the app. Kept as a full link to that site only.
+const SOCIAL = {
+  instagram: { name: "Instagram", hosts: ["instagram.com"], base: "https://www.instagram.com/", ok: /^[\w.]{1,30}$/ },
+  facebook: { name: "Facebook", hosts: ["facebook.com", "fb.com", "fb.me"], base: "https://www.facebook.com/", ok: /^[\w.-]{2,80}$/ },
+  tiktok: { name: "TikTok", hosts: ["tiktok.com"], base: "https://www.tiktok.com/@", ok: /^[\w.]{2,30}$/ },
+  x: { name: "X", hosts: ["x.com", "twitter.com"], base: "https://x.com/", ok: /^\w{1,15}$/ }
+};
+function cleanSocial(d) {
+  const out = {};
+  for (const [k, s] of Object.entries(SOCIAL)) {
+    const v = line(d?.[k], 300);
+    if (!v) continue;
+    const bad = new Fail(400, `We couldn't read your ${s.name}. Type your ${s.name} name, or paste the link to your page.`);
+    if (!v.includes("/")) {
+      const name = v.replace(/^@/, "");
+      if (!s.ok.test(name)) throw bad;
+      out[k] = s.base + name;
+      continue;
+    }
+    let u;
+    try { u = new URL(/^https?:\/\//i.test(v) ? v : `https://${v}`); } catch { throw bad; }
+    const host = u.hostname.toLowerCase(), path = u.pathname.replace(/\/+$/, ""), page = u.searchParams.get("id");
+    if (!s.hosts.some(h => host === h || host.endsWith(`.${h}`)) || !path) throw bad;
+    out[k] = `https://${host}${path}${path === "/profile.php" && /^\d+$/.test(page || "") ? `?id=${page}` : ""}`;
+  }
+  return out;
+}
 function cleanProfile(d) {
   const p = {
     name: line(d.name, 60), sells: String(d.sells ?? "").trim().slice(0, 400),
     addr: line(d.addr, 100), note: line(d.note, 100), gate: /^[0-9A-Z]{4}$/i.test(d.gate || "") ? d.gate.toUpperCase() : "",
-    cat: CATEGORIES.includes(d.cat) ? d.cat : "", wa: phone(d.wa), listed: d.listed === true, logo: isPhoto(d.logo) ? d.logo : null,
+    cat: CATEGORIES.includes(d.cat) ? d.cat : "", wa: phone(d.wa), social: cleanSocial(d.social), listed: d.listed === true, logo: isPhoto(d.logo) ? d.logo : null,
     photos: (Array.isArray(d.photos) ? d.photos : []).filter(isPhoto).slice(0, MAX.photos),
     video: d.video && isVideo(d.video.file) ? { file: d.video.file, size: Math.max(0, Math.round(+d.video.size) || 0) } : null,
     items: (Array.isArray(d.items) ? d.items : []).slice(0, MAX.items).map(i => ({
@@ -99,12 +126,12 @@ function cleanProfile(d) {
     })
   };
   if (!p.name) throw new Fail(400, "Add the name of the business.");
-  if (p.listed && !p.cat) throw new Fail(400, "Choose what kind of shop it is, so customers can find it.");
+  if (p.listed && !p.cat) throw new Fail(400, "Choose what kind of store it is, so customers can find it.");
   return p;
 }
 const filesIn = p => p ? [...(p.logo ? [p.logo] : []), ...p.photos, ...(p.video ? [p.video.file] : []), ...p.items.map(i => i.photo).filter(Boolean)] : [];
-// Profiles saved before the shop search have no cat, wa, logo or listed.
-const checked = p => JSON.stringify([p.name, p.sells, p.addr, p.note, p.gate, p.cat || "", p.wa || "", p.logo || null, !!p.listed,
+// Profiles saved before the shop search have no cat, wa, logo or listed, and later ones no social.
+const checked = p => JSON.stringify([p.name, p.sells, p.addr, p.note, p.gate, p.cat || "", p.wa || "", p.logo || null, !!p.listed, p.social || {},
   p.photos, p.video, p.items.map(i => i.photo).filter(Boolean).sort()]);
 
 async function getShop(env, id) {

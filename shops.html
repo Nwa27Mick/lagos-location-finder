@@ -1,45 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Find a shop · WalkToShop</title>
-<meta name="description" content="Search for clothes, food, phone repair and other shops around you in Lagos, see them on the map and walk there.">
-<meta name="theme-color" content="#cdefd6">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 34 34%22%3E%3Cpath d=%22M17 2C10.4 2 5 7.2 5 13.6 5 22.4 17 32 17 32s12-9.6 12-18.4C29 7.2 23.6 2 17 2z%22 fill=%22%230b6b43%22/%3E%3Ccircle cx=%2217%22 cy=%2213.5%22 r=%225%22 fill=%22%23fff%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<div class="app">
-  <main class="shops">
-    <div class="shopsmap">
-      <div id="map" aria-label="Map of shops"></div>
-      <div class="over" id="over">
-        <form class="find" id="find" role="search">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 21 21"/></svg>
-          <input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="Search for a shop" placeholder="Search for a shop">
-          <button type="button" id="clear" aria-label="Clear search" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-        </form>
-        <div class="cats" id="cats" role="group" aria-label="Kind of shop" hidden></div>
-      </div>
-      <button type="button" class="mapbtn" id="near" aria-label="Show shops near me" title="Show shops near me"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 21 3l-8 18-2-8z"/></svg></button>
-    </div>
-    <div class="scroll shoplist" id="list">
-      <h1 id="title" role="status">Finding shops…</h1>
-      <p id="hint" hidden></p>
-      <div id="rows"></div>
-    </div>
-  </main>
-  <nav class="tabs" aria-label="Main"><a href="./"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></span>Home</a><a href="shops.html" aria-current="page"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11.5a7 7 0 0 1 14 0C19 15 12 21 12 21zM12 7.5a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z"/></svg></span>Shops</a><a href="my.html"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9M3 9l2-5h14l2 5c0 3-4.5 3-4.5 0 0 3-4.5 3-4.5 0 0 3-4.5 3-4.5 0C7.5 12 3 12 3 9z"/></svg></span>My shop</a></nav>
-</div>
-<script src="vendor/leaflet.js"></script>
-<script src="code.js"></script>
-<script src="maplayers.js"></script>
-<script src="profile.js"></script>
-<script src="finder.js"></script>
-<script src="shops.js"></script>
-</body>
-</html>
+<html lang="en"><head><meta charset="utf-8"><title>Find a store</title>
+<!-- the store search moved to the home page; old links keep their search words -->
+<script>location.replace("./" + (location.search || "?q="))</script></head>
+<body><a href="./">Go to WalkToShop</a></body></html>
